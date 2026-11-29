@@ -413,10 +413,12 @@ test('firestore.rules, storage.rules, and client sign-in modal enforce SHA-256 i
   ]);
 
   assert.match(firestoreRules, /request\.auth\.token\.email_verified == true/);
+  assert.match(firestoreRules, /\.toHexString\(\)\.lower\(\)/, 'Firestore CEL Bytes.toHexString() returns uppercase hex; must call .lower()');
   assert.match(firestoreRules, new RegExp(OWNER_EMAIL_HASH));
   assert.match(firestoreRules, /match \/\{document=\*\*\}\s*\{\s*allow read, write: if false;/);
 
   assert.match(storageRules, /request\.auth\.token\.email_verified == true/);
+  assert.match(storageRules, /\.toHexString\(\)\.lower\(\)/, 'Storage CEL Bytes.toHexString() returns uppercase hex; must call .lower()');
   assert.match(storageRules, new RegExp(OWNER_EMAIL_HASH));
   assert.match(storageRules, /match \/\{allPaths=\*\*\}\s*\{\s*allow read, write: if false;/);
 

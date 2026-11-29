@@ -360,6 +360,7 @@ export async function signInWithGooglePopup(cfgOverride = null, fetchImpl = glob
   if (!uriRes.ok || !uriData?.authUri) {
     throw Object.assign(new Error('Could not start Google sign-in.'), { status: uriRes.status || 500 });
   }
+  const previousToken = getFirebaseSession()?.idToken || null;
   if (uriData.sessionId) writeStorage('harrington:oauthSessionId', uriData.sessionId);
   const popup = window.open(uriData.authUri, 'harrington_firebase_auth', 'width=500,height=640');
   if (!popup) {
@@ -367,11 +368,26 @@ export async function signInWithGooglePopup(cfgOverride = null, fetchImpl = glob
     window.location.assign(uriData.authUri);
     return new Promise(() => {});
   }
-  const callbackUrl = await new Promise((resolve, reject) => {
+  const outcome = await new Promise((resolve, reject) => {
     const timer = setInterval(() => {
+      // If the popup already exchanged the token and saved a fresh session to
+      // shared same-origin localStorage (e.g. when COOP severs window.opener or
+      // the popup boots before this tick), accept it and close the popup.
+      const stored = getFirebaseSession();
+      if (stored?.idToken && stored.idToken !== previousToken) {
+        clearInterval(timer);
+        try { popup.close(); } catch {}
+        resolve({ session: stored });
+        return;
+      }
       try {
         if (popup.closed) {
           clearInterval(timer);
+          const afterClose = getFirebaseSession();
+          if (afterClose?.idToken && afterClose.idToken !== previousToken) {
+            resolve({ session: afterClose });
+            return;
+          }
           reject(Object.assign(new Error('Sign-in was cancelled.'), { status: 401 }));
           return;
         }
@@ -380,16 +396,20 @@ export async function signInWithGooglePopup(cfgOverride = null, fetchImpl = glob
           if (href.includes('code=') || href.includes('id_token=') || href.includes('error=')) {
             clearInterval(timer);
             popup.close();
-            resolve(href);
+            resolve({ callbackUrl: href });
           }
         }
       } catch {
         // Cross-origin while on accounts.google.com; keep polling.
       }
-    }, 200);
+    }, 100);
   });
+  if (outcome.session) {
+    if (outcome.session.email) await assertAllowedEmail(outcome.session.email, cfg, true);
+    return outcome.session;
+  }
   return signInWithIdp(
-    extractOAuthPostBody(callbackUrl),
+    extractOAuthPostBody(outcome.callbackUrl),
     cfg,
     fetchImpl,
     continueUri,
@@ -492,16 +512,26 @@ export async function ensureFirebaseSession(cfgOverride = null, fetchImpl = glob
   if (cfg.idToken && !forceRefresh) {
     return { idToken: cfg.idToken, refreshToken: cfg.refreshToken || null, email: cfg.email || null, expiresAt: Date.now() + 3600_000 };
   }
-  // If returning from a top-level Google OAuth redirect (#state=...&id_token=...),
-  // exchange the token immediately and clean the URL hash.
-  if (typeof window !== 'undefined' && window.location?.hash?.includes('id_token=')) {
+  // If returning from a Google OAuth redirect (#state=...&id_token=... or ?code=...),
+  // exchange the token immediately. Inside the auth popup window, store the session
+  // for the opener tab and close the popup instead of booting the full app inside it.
+  const oauthCallback = typeof window !== 'undefined' && (
+    window.location?.hash?.includes('id_token=')
+    || window.location?.search?.includes('code=')
+  );
+  if (oauthCallback) {
     const href = window.location.href;
     const savedSessionId = readStorage('harrington:oauthSessionId');
     writeStorage('harrington:oauthSessionId', null);
     try {
-      window.history?.replaceState?.(null, '', `${window.location.pathname}${window.location.search}#dashboard`);
+      window.history?.replaceState?.(null, '', `${window.location.pathname}#dashboard`);
     } catch {}
-    return signInWithIdp(extractOAuthPostBody(href), cfg, fetchImpl, `${window.location.origin}/`, savedSessionId);
+    const session = await signInWithIdp(extractOAuthPostBody(href), cfg, fetchImpl, `${window.location.origin}/`, savedSessionId);
+    if (window.name === 'harrington_firebase_auth') {
+      try { window.close(); } catch {}
+      return new Promise(() => {});
+    }
+    return session;
   }
   const existing = getFirebaseSession();
   if (existing?.idToken) {
