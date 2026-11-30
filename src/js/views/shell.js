@@ -44,7 +44,7 @@ export function renderShell({ route, navigate, content }) {
 
   // Sidebar (desktop)
   const side = el(`
-    <aside class="hidden lg:flex lg:flex-col w-60 shrink-0 bg-paper-deep sticky top-0 h-screen">
+    <aside class="hidden lg:flex lg:flex-col w-64 shrink-0 bg-paper-deep sticky top-0 h-screen">
       <div class="px-3.5 pt-5 pb-4 flex items-center gap-1.5">
         ${meadowLogo(30)}
         <span class="font-display text-[19px] font-600 flex-1 min-w-0 truncate">Harrington</span>

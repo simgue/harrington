@@ -27,7 +27,7 @@ async function newRecord(page, { type, title, note = '', stars = 0, topic = null
 test('create one record of each type, filter, rate, link, delete', async ({ page, api, gotoApp, shot, errors }) => {
   await gotoApp({ seed: {} });
   await openJournal(page);
-  await expect(page.getByRole('heading', { name: 'Records' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Projects & Journal' })).toBeVisible();
   await expect(page.getByText('No records yet. Capture what you observe as your student learns.')).toBeVisible();
 
   // A record needs a title or a note.

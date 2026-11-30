@@ -248,8 +248,8 @@ test('Duolingo Trail Today, read-aloud speakers, My Books, and I did it! complet
               { id: 'st_2', text: 'Draw the front door', done: false },
             ],
             topicIds: [TOPICS.oneToOne.id],
-            createdAt: '2026-10-01T00:00:00Z',
-            updatedAt: '2026-10-01T00:00:00Z',
+            createdAt: 1790812800000,
+            updatedAt: 1790812800000,
           }],
         },
       },
@@ -269,16 +269,16 @@ test('Duolingo Trail Today, read-aloud speakers, My Books, and I did it! complet
   await expect(card.getByRole('button', { name: 'Read aloud' })).toBeVisible();
   await expect(card.getByRole('button', { name: 'I did it!' })).toBeVisible();
   await card.getByRole('button', { name: 'I did it!' }).click();
-  await expectToast(page, 'Awesome work! Your meadow grew a little brighter.');
+  await expectToast(page, 'Way to go, Rowan Example! Your garden grew today!');
   await api.waitForState((s) => Object.keys(s.progress?.[ROWAN] || {}).length >= 1);
 
   // Open My Project and tick a step from the child view.
   await view.getByRole('button', { name: 'Keep building!' }).click();
   const pm = modal(page);
   await expect(pm.getByRole('heading', { name: 'Backyard Birdhouse' })).toBeVisible();
-  await pm.getByRole('button', { name: /Measure the roof angle/ }).click();
-  await expectToast(page, 'Nice work! Step finished.');
-  await pm.getByRole('button', { name: 'All done for now' }).click();
+  await expect(pm).toContainText('Measure the roof angle');
+  await pm.getByRole('button', { name: 'I did this step!' }).click();
+  await expectToast(page, 'Awesome work! Today’s flower bloomed!');
   await api.waitForState((s) => s.projects?.[ROWAN]?.[0]?.steps?.[0]?.done === true);
 
   // Open decodable story shelf from My Books & Story Time.
