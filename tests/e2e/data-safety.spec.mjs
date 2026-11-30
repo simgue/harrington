@@ -187,9 +187,9 @@ test('a null recall card or practice item no longer hangs the landing page on th
   await gotoApp({ seed: null });
   await expect(page.getByRole('heading', { name: "Rowan Example's Wednesday" })).toBeVisible();
   await expect(page.getByText('Loading your homeschool workspace')).toHaveCount(0);
-  // The records page opens too, with the null record skipped.
+  // The journal tab opens too, with the null record skipped.
   await openJournal(page);
-  await expect(page.getByRole('heading', { level: 1, name: 'Records' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Projects & Journal' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -236,7 +236,7 @@ test('at 390 px the refusal toast docks above the navigation and the learner she
   const navBox = await page.locator('nav.fixed[aria-label="Main"]').boundingBox();
   expect(toastBox.y + toastBox.height).toBeLessThanOrEqual(navBox.y);
   await openJournal(page);
-  await expect(page.getByRole('heading', { level: 1, name: 'Records' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Projects & Journal' })).toBeVisible();
 
   // The learner sheet is padded while the toast shows: Export is clickable
   // (Playwright refuses a click on a covered element) and downloads.

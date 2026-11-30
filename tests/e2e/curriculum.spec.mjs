@@ -73,9 +73,9 @@ test('a topic shows its Australian codes; a chip opens the text with one ACARA n
   // scroll offset a 44 px box can read 43.99.
   const box = await chip.boundingBox();
   expect(Math.round(box.height)).toBeGreaterThanOrEqual(44);
-  // The notice shows with the codes, once, before any chip is opened.
+  // The notice shows once on the page (in the quiet footer), before any chip is opened.
   await expect(page.getByText(NOTICE_START)).toHaveCount(1);
-  await expect(links.getByText(NOTICE_START)).toBeVisible();
+  await expect(page.getByText(NOTICE_START)).toBeVisible();
 
   await chip.click();
   await expect(chip).toHaveAttribute('aria-expanded', 'true');
