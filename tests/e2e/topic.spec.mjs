@@ -33,8 +33,17 @@ test.describe('without AI', () => {
 
     const connects = section(page, 'How this connects');
     await expect(connects).toContainText('Leads to · unlocks these next');
+    await expect(connects).toContainText('Follow the trail down');
     await expect(connects).toContainText('You are here');
     await expect(connects.getByRole('button')).toHaveCount(3);
+    // HAR-73: 3-pillar focus bar scopes the topic view cleanly.
+    const focusBar = page.getByRole('tablist', { name: 'Topic sections' });
+    await expect(focusBar).toBeVisible();
+    await focusBar.getByRole('tab', { name: 'Connections' }).click();
+    await expect(connects).toBeVisible();
+    await expect(section(page, 'What mastery looks like')).toBeHidden();
+    await focusBar.getByRole('tab', { name: 'All' }).click();
+    await expect(section(page, 'What mastery looks like')).toBeVisible();
     await expect(section(page, 'Section check').getByRole('button', { name: 'Locked until topics mastered' })).toBeDisabled();
     await expect(section(page, 'Section check')).toContainText('0/11 topics');
 

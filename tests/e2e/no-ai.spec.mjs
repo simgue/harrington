@@ -31,9 +31,9 @@ test('topic page: every AI control becomes the chip, which links to the setup gu
   }
   await expect(page.getByText('Get instructions')).toHaveCount(0);
 
-  // Chips: lesson CTA, mastery test, recall, AI helper, and one per activity and game.
+  // Chips: lesson CTA, mastery test, recall, AI helper, and one calm footer chip for activities.
   const all = chips(page);
-  expect(await all.count()).toBeGreaterThanOrEqual(9);
+  expect(await all.count()).toBeGreaterThanOrEqual(5);
   for (const chip of await all.all()) {
     await expect(chip).toHaveAttribute('href', AI_HELP_HREF);
     await expect(chip).toHaveAttribute('target', '_blank');
@@ -42,10 +42,10 @@ test('topic page: every AI control becomes the chip, which links to the setup gu
   await expect(chips(section(page, 'Topic mastery test'))).toHaveCount(1);
   await expect(chips(section(page, 'Active recall'))).toHaveCount(1);
   await expect(chips(section(page, 'AI teaching helper'))).toHaveCount(1);
-  // Activity ideas keep their text; only the instructions need AI.
+  // Activity ideas keep their text without repeating seven identical AI chips.
   const activities = section(page, 'Activities & games');
   await expect(activities).toContainText('Kitchen counter maths');
-  expect(await chips(activities).count()).toBeGreaterThanOrEqual(5);
+  await expect(chips(activities)).toHaveCount(1);
 
   // Manual status still works without AI.
   await expect(page.getByRole('group', { name: 'Set status' })).toBeVisible();

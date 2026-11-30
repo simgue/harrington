@@ -312,3 +312,29 @@ test('a quest log revealed after a click low in the tree lands exactly on its ma
   // The pill is for phones only.
   await expect(questLog(page).getByRole('button', { name: 'Back to tree' })).toBeHidden();
 });
+
+test('Learning Path header search, subject pills bar, Reading Track and Duolingo Unit banner (HAR-73)', async ({ page, gotoApp, shot }) => {
+  await gotoApp({ seed: {} });
+  await nav(page, 'Path').click();
+  // Top bar search + Reading Track + Subject pills bar.
+  await expect(page.getByRole('searchbox', { name: 'Find any topic or start a project' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reading Track' })).toBeVisible();
+  const pills = page.locator('[aria-label="Subjects"]');
+  await expect(pills.getByRole('button', { name: /^Maths/ })).toBeVisible();
+  await expect(pills.getByRole('button', { name: /^Reading/ })).toBeVisible();
+  await expect(pills.getByRole('button', { name: /^English/ })).toBeVisible();
+
+  // Switch to Duolingo List mode and open a unit banner.
+  await page.getByRole('group', { name: 'Curriculum view' }).getByRole('button', { name: 'List' }).click();
+  await pills.getByRole('button', { name: /^Maths/ }).click();
+  await page.getByRole('button', { name: /^Counting & Cardinality/ }).click();
+  await page.getByRole('button', { name: /^Age 5 / }).click();
+  await expect(page.getByText('Mathematics · Age 5 unit')).toBeVisible();
+  await shot('path-unit-list', { full: false });
+
+  // Inline search navigates to Find with query prefilled.
+  const search = page.getByRole('searchbox', { name: 'Find any topic or start a project' });
+  await search.fill('fractions');
+  await search.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Find a topic' })).toBeVisible();
+});

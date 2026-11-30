@@ -232,3 +232,59 @@ test('"Plant something new" offers a topic not yet started, not the one in progr
   await plant.click();
   await expect(modal(page).getByRole('heading', { name })).toBeVisible();
 });
+
+test('Duolingo Trail Today, read-aloud speakers, My Books, and I did it! completion loop (HAR-73)', async ({ page, api, gotoApp, shot }) => {
+  await gotoApp({
+    seed: {
+      extra: {
+        projects: {
+          [ROWAN]: [{
+            id: 'proj_child_1',
+            title: 'Backyard Birdhouse',
+            summary: 'Measure and sketch a cosy wooden house.',
+            status: 'active',
+            steps: [
+              { id: 'st_1', text: 'Measure the roof angle', done: false },
+              { id: 'st_2', text: 'Draw the front door', done: false },
+            ],
+            topicIds: [TOPICS.oneToOne.id],
+            createdAt: '2026-10-01T00:00:00Z',
+            updatedAt: '2026-10-01T00:00:00Z',
+          }],
+        },
+      },
+    },
+  });
+  await openChildView(page);
+  const view = childView(page);
+  await expect(view.getByRole('heading', { name: "Rowan Example's Trail Today" })).toBeVisible();
+  await expect(view.getByRole('button', { name: 'Read greeting aloud' })).toBeVisible();
+  await expect(view.getByRole('heading', { name: 'Backyard Birdhouse' })).toBeVisible();
+  await expect(view.getByRole('heading', { name: 'My Books & Story Time' })).toBeVisible();
+  expectScoreFree(await view.innerText());
+
+  // Open Stop 1 on the trail and tap "I did it!" to bloom today's flower.
+  await view.locator('.kid-stop .stop-go').first().click();
+  const card = modal(page);
+  await expect(card.getByRole('button', { name: 'Read aloud' })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'I did it!' })).toBeVisible();
+  await card.getByRole('button', { name: 'I did it!' }).click();
+  await expectToast(page, 'Awesome work! Your meadow grew a little brighter.');
+  await api.waitForState((s) => Object.keys(s.progress?.[ROWAN] || {}).length >= 1);
+
+  // Open My Project and tick a step from the child view.
+  await view.getByRole('button', { name: 'Keep building!' }).click();
+  const pm = modal(page);
+  await expect(pm.getByRole('heading', { name: 'Backyard Birdhouse' })).toBeVisible();
+  await pm.getByRole('button', { name: /Measure the roof angle/ }).click();
+  await expectToast(page, 'Nice work! Step finished.');
+  await pm.getByRole('button', { name: 'All done for now' }).click();
+  await api.waitForState((s) => s.projects?.[ROWAN]?.[0]?.steps?.[0]?.done === true);
+
+  // Open decodable story shelf from My Books & Story Time.
+  await view.getByRole('button', { name: /Decodable books/ }).click();
+  await expect(modal(page).getByRole('heading', { name: 'My Story Shelf' })).toBeVisible();
+  await closeModal(page);
+  await shot('child-view-trail', { full: false });
+  await leaveChildView(page);
+});
