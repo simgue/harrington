@@ -12,7 +12,7 @@ import { isPictureKind } from './phonics/pictures.js';
 
 // Per-learner maps keyed by learner id.
 export const LEARNER_KEYS = ['progress', 'records', 'tests', 'plan', 'challenges', 'adaptations',
-  'suggestions', 'recall', 'practice', 'activity', 'game', 'daily', 'interests', 'requests', 'levelset', 'reading'];
+  'suggestions', 'recall', 'practice', 'activity', 'game', 'daily', 'interests', 'requests', 'levelset', 'reading', 'projects'];
 
 // Every top-level key the app saves, in one list: the store's snapshot sends
 // these, its documentFields() reads them back and a conflict compares them, so
@@ -103,6 +103,7 @@ function recordProblem(r) {
   }
   if (!absent(r.createdAt) && !isFiniteNumber(r.createdAt)) return 'has a date that is not a number';
   if (!absent(r.duration) && !(isFiniteNumber(r.duration) && r.duration >= 0)) return 'has a duration that is not a number';
+  if (!absent(r.projectId) && textProblem(r.projectId, 64)) return 'has a project id that is not short text';
   if (!absent(r.placement) && !(isObject(r.placement) && Array.isArray(r.placement.topicIds))) return 'has a placement that is not in the expected shape';
   return null;
 }
@@ -247,6 +248,48 @@ function gameProblem(doc) {
 // The topic finder's request log (store.js logRequest): per learner, a list of
 // { id, text, createdAt, topicId }. The store also caps and sorts it on load
 // and import; this refuses a log the views could not read.
+// Multi-day projects (HAR-72): per learner, a list of project objects with
+// steps and linked curriculum topic ids.
+export const PROJECT_STATUSES = ['active', 'paused', 'done'];
+export const PROJECT_TITLE_MAX = 200;
+export const PROJECT_SUMMARY_MAX = 1_000;
+export const PROJECT_STEP_MAX = 400;
+export const PROJECT_STEPS_MAX = 20;
+export const PROJECTS_MAX = 40;
+
+function projectProblem(p) {
+  if (!isObject(p)) return 'is not a project';
+  if (!(typeof p.id === 'string' && p.id && p.id.length <= 64)) return 'has no valid id';
+  if (!(typeof p.title === 'string' && p.title.trim() && p.title.length <= PROJECT_TITLE_MAX)) {
+    return `has a title that is not text of at most ${PROJECT_TITLE_MAX} characters`;
+  }
+  if (!absent(p.summary) && textProblem(p.summary, PROJECT_SUMMARY_MAX)) {
+    return `has a summary longer than ${PROJECT_SUMMARY_MAX} characters`;
+  }
+  if (!absent(p.subject) && textProblem(p.subject, 80)) return 'has a subject that is not short text';
+  if (!absent(p.status) && !PROJECT_STATUSES.includes(p.status)) {
+    return `has a status other than ${PROJECT_STATUSES.join(', ')}`;
+  }
+  if (!absent(p.targetTopicId) && textProblem(p.targetTopicId, 64)) return 'has a target topic that is not a topic id';
+  if (!absent(p.topicIds) && !(Array.isArray(p.topicIds) && p.topicIds.length <= 20 && p.topicIds.every(x => typeof x === 'string' && x.length <= 64))) {
+    return 'has linked topics that are not a list of topic ids';
+  }
+  if (!absent(p.steps)) {
+    if (!Array.isArray(p.steps) || p.steps.length > PROJECT_STEPS_MAX) {
+      return `has more than ${PROJECT_STEPS_MAX} steps`;
+    }
+    for (const s of p.steps) {
+      if (!isObject(s) || !(typeof s.id === 'string' && s.id && s.id.length <= 64)) return 'has a step without an id';
+      if (!(typeof s.text === 'string' && s.text.length <= PROJECT_STEP_MAX)) return 'has a step with invalid text';
+      if (!absent(s.done) && typeof s.done !== 'boolean') return 'has a step with a non-boolean done flag';
+      if (!absent(s.topicId) && textProblem(s.topicId, 64)) return 'has a step with an invalid topic id';
+    }
+  }
+  if (!absent(p.createdAt) && !isFiniteNumber(p.createdAt)) return 'has a created date that is not a number';
+  if (!absent(p.updatedAt) && !isFiniteNumber(p.updatedAt)) return 'has an updated date that is not a number';
+  return null;
+}
+
 export const REQUEST_TEXT_MAX = 200;
 function requestProblem(r) {
   if (!isObject(r)) return 'is not an entry';
@@ -499,6 +542,7 @@ export function validateDocument(doc) {
     || gameProblem(doc)
     || interestsProblem(doc.interests)
     || listsProblem(doc, 'requests', 'topic request', requestProblem)
+    || listsProblem(doc, 'projects', 'project', projectProblem)
     || levelsetProblem(doc.levelset)
     || readingProblem(doc)
     || settingsProblem(doc.settings, doc.schemaVersion);

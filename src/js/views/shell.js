@@ -24,7 +24,7 @@ function navItems(active) {
   return [
     { name: 'dashboard', label: 'Today', icon: 'calendar-check', match: ['dashboard'] },
     { name: 'graph', label: 'Path', icon: 'route', match: ['graph', 'topic', 'find', 'figure'] },
-    { name: 'records', label: 'Projects', icon: 'notebook-pen', match: ['projects', 'records', 'coverage'] },
+    { name: 'projects', label: 'Projects', icon: 'folder-kanban', match: ['projects', 'records', 'coverage'] },
     {
       name: 'learner',
       params: active ? { id: active.id } : {},

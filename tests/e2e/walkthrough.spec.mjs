@@ -4,7 +4,7 @@
 //   docs/e2e/recordings/walkthrough-parent.webm
 //   docs/e2e/recordings/walkthrough-child-view.webm
 // (copied from test-results/ by tests/e2e/collect-recordings.mjs).
-import { test, expect, modal, closeModal, nav, expectToast, dismissCelebration, leaveChildView, openHubTool, openGuideButton, childViewButton } from './fixtures.mjs';
+import { test, expect, modal, closeModal, nav, expectToast, dismissCelebration, leaveChildView, openHubTool, openGuideButton, childViewButton, openJournal } from './fixtures.mjs';
 import { FIXED_YEAR } from './support/env.mjs';
 import { TOPICS } from './support/family.mjs';
 import { CHALLENGE_QUESTIONS, MASTERY_QUESTIONS } from './mock-ai-server.mjs';
@@ -152,7 +152,7 @@ test.describe('parent', () => {
     await beat(page, 1200);
 
     // 8. Records: a note and a voice recording.
-    await nav(page, 'Records').click();
+    await openJournal(page);
     await page.getByRole('button', { name: 'New record' }).click();
     await modal(page).locator('#types').getByRole('button', { name: 'Discussion' }).click();
     await modal(page).locator('input[name="title"]').pressSequentially('Talked about sharing', { delay: 30 });

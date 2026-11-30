@@ -40,6 +40,9 @@ const ROUTES = [
   ['coverage: another year', 'coverage/3', 'Australian Curriculum coverage'],
   ['learner: reading setup', `learner/${LEARNERS.rowan.id}`, 'Rowan Example'],
   ['learner: books', `learner/${LEARNERS.rowan.id}/books`, 'Books for Rowan Example', { extra: { reading: { [LEARNERS.rowan.id]: { graphemes: ['s', 'a', 't', 'p'] } } } }],
+  ['projects', 'projects', 'Projects & Journal'],
+  ['projects: journal', 'projects/journal', 'Projects & Journal'],
+  ['projects: coverage', 'projects/coverage', 'Projects & Journal'],
 ];
 
 // Every route app.js registers has a case here (onboard has its own test).

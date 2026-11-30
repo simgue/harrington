@@ -1,7 +1,7 @@
 // Runs against the app server with no AI provider. With HAR-13 every
 // AI-backed control is replaced by a quiet "Needs a local AI provider" chip
 // that links to the setup instructions, and nothing is saved as if it worked.
-import { test, expect, modal, closeModal, nav, childView, openHubTool, openGuideButton, childViewButton } from './fixtures.mjs';
+import { test, expect, modal, closeModal, nav, childView, openHubTool, openGuideButton, childViewButton, openJournal } from './fixtures.mjs';
 import { LEARNERS, TOPICS } from './support/family.mjs';
 
 const ROWAN = LEARNERS.rowan.id;
@@ -109,7 +109,7 @@ test('quest log, calendar, insights, records and recordings show chips', async (
   await expect(chips(review)).toHaveCount(1);
   await shot('insights-chip', { locator: review });
 
-  await nav(page, 'Projects').click();
+  await openJournal(page);
   const discussion = page.locator('div.rounded-2xl', { hasText: 'Talked about sharing' });
   await expect(discussion.getByRole('button', { name: 'Analyse & get advice' })).toHaveCount(0);
   await expect(chips(discussion)).toHaveCount(1);
@@ -203,7 +203,7 @@ test('the Records page shelves saved lessons and printables, and they open with 
   let aiCalls = 0;
   page.on('request', (req) => { if (new URL(req.url()).pathname === '/api/ai') aiCalls += 1; });
   await gotoApp({ seed: {} });
-  await nav(page, 'Records').click();
+  await openJournal(page);
 
   const shelf = page.getByRole('region', { name: 'Saved lessons' });
   await expect(shelf).toBeVisible();

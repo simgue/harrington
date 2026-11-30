@@ -1,7 +1,7 @@
 // A hostile family file (PR #32 review, item 1). Each payload is refused at
 // import with its reason, and the views escape it even when a document
 // carrying all of them reaches the browser without those checks.
-import { test, expect, modal, expectToast, nav, closeModal, openHubTool } from './fixtures.mjs';
+import { test, expect, modal, expectToast, nav, closeModal, openHubTool, openJournal } from './fixtures.mjs';
 import { LEARNERS, TOPICS, familyState } from './support/family.mjs';
 import { HOSTILE_CHANGES, PAYLOAD, everyRenderPayload, hostileFamily } from './support/hostile-family.mjs';
 
@@ -47,7 +47,7 @@ test('every view escapes a hostile document that reaches the browser', async ({ 
   await expect(page.getByRole('heading', { name: `${LEARNERS.rowan.name}'s Wednesday` })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Today's \d+ Stop/ })).toBeVisible();
 
-  await nav(page, 'Records').click();
+  await openJournal(page);
   await expect(page.getByText('Six stars')).toBeVisible();
   await expect(page.getByText('★★★★★').first()).toBeVisible();
   await expect(page.locator('.ai-prose').first()).toContainText('<img src=x');
@@ -75,7 +75,7 @@ test('a topic title with markup shows as text in both topic searches', async ({ 
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   });
   await gotoApp({ seed: {} });
-  await nav(page, 'Records').click();
+  await openJournal(page);
 
   // The note form's topic search (views/records.js).
   await page.getByRole('button', { name: 'New record' }).click();
@@ -137,7 +137,7 @@ test('nicknames in brackets and control-character names are redacted before AI r
   await expectToast(page, 'Family data imported');
   await mockAi.clear();
 
-  await nav(page, 'Records').click();
+  await openJournal(page);
   await page.getByRole('checkbox', { name: 'Include my notes in this request' }).check();
   await page.getByRole('button', { name: 'Analyse & get advice' }).click();
   await expect(modal(page).getByText('Discussion analysis')).toBeVisible();

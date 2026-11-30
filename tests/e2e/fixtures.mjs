@@ -243,6 +243,11 @@ export function nav(page, label) {
   return page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: mapped, exact: true }).first();
 }
 
+export async function openJournal(page) {
+  await nav(page, 'Projects').click();
+  await page.getByRole('tab', { name: 'Journal & Voice' }).click();
+}
+
 export async function openHubTool(page, tool) {
   await page.locator('nav[aria-label="Main"] button[data-nav="learner"]').filter({ visible: true }).first().click();
   await page.getByRole('region', { name: 'Learner and family tools' }).getByRole('button', { name: new RegExp(tool, 'i') }).click();

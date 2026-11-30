@@ -118,7 +118,7 @@ test('views and recorder escape learner, record and taxonomy strings with the sh
     'bookprint', 'books', 'calendar', 'challenge', 'childtopic', 'completion', 'coverage',
     'dashboard', 'find', 'graph', 'guide', 'guideprint', 'howitworks', 'insights',
     'kidmode', 'learner', 'lesson', 'levelset', 'masterytest', 'notifications',
-    'observation', 'placement', 'practice', 'printables', 'recall',
+    'observation', 'placement', 'practice', 'printables', 'projects', 'recall',
     'recordings', 'records', 'settings', 'shell', 'teachingguide', 'topic',
   ];
   for (const name of views) {
@@ -169,6 +169,9 @@ const ESCAPED_MARKUP = {
     allowed: ['flowers'],
   },
   'src/js/views/completion.js': {},
+  'src/js/views/projects.js': {
+    allowed: ['fieldCls'],
+  },
   'src/js/views/topic.js': {
     helpers: MEADOW,
     allowed: ['extra'], // section()'s header buttons, constant markup from the records section

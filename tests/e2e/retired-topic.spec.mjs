@@ -2,7 +2,7 @@
 // ("Estimating answers (age 7+)"). A family that worked on it keeps every
 // entry; the app leaves it out of counts and choices, Records lists it as an
 // archived topic, and its old topic link explains what happened.
-import { test, expect, nav, setTopicStatus, openHubTool } from './fixtures.mjs';
+import { test, expect, nav, setTopicStatus, openHubTool, openJournal } from './fixtures.mjs';
 import { LEARNERS, TOPICS } from './support/family.mjs';
 import { FIXED_NOW, TODAY_KEY } from './support/env.mjs';
 
@@ -31,7 +31,7 @@ test('a retired topic is kept, left out of counts, archived in Records and expla
   // Nothing due from the retired topic's recall card or practice question.
   await expect(page.getByText(/^(Active recall|Spaced practice) · \d+ due$/)).toHaveCount(0);
 
-  await nav(page, 'Records').click();
+  await openJournal(page);
   const archived = page.getByRole('region', { name: 'Archived topics' });
   await expect(archived).toBeVisible();
   // Only learner data makes an archived row: the saved lessons other specs

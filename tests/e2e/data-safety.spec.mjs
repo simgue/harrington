@@ -1,6 +1,6 @@
 // Family data safety (HAR-10): versioned saves, export, import, and what a
 // second tab sees when the first one saved first.
-import { test, expect, modal, expectToast, nav, setTopicStatus } from './fixtures.mjs';
+import { test, expect, modal, expectToast, nav, setTopicStatus, openJournal } from './fixtures.mjs';
 import { FIXED_NOW, TODAY_KEY } from './support/env.mjs';
 import { LEARNERS, TOPICS, familyState } from './support/family.mjs';
 import { SCHEMA_VERSION } from '../../src/js/schema.js';
@@ -110,7 +110,7 @@ test('an imported analysis renders as text, not markup', async ({ page, api, got
   await chooseImportFile(page, JSON.stringify(doc));
   await modal(page).getByRole('button', { name: 'Replace family data' }).click();
   await expectToast(page, 'Family data imported');
-  await nav(page, 'Records').click();
+  await openJournal(page);
   const prose = page.locator('.ai-prose').first();
   await expect(prose).toContainText('Kept paragraph');
   await expect(prose).toContainText('<img src=x onerror="window.__pwned=1">');
@@ -188,7 +188,7 @@ test('a null recall card or practice item no longer hangs the landing page on th
   await expect(page.getByRole('heading', { name: "Rowan Example's Wednesday" })).toBeVisible();
   await expect(page.getByText('Loading your homeschool workspace')).toHaveCount(0);
   // The records page opens too, with the null record skipped.
-  await nav(page, 'Records').click();
+  await openJournal(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Records' })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -235,7 +235,7 @@ test('at 390 px the refusal toast docks above the navigation and the learner she
   const toastBox = await refusal.boundingBox();
   const navBox = await page.locator('nav.fixed[aria-label="Main"]').boundingBox();
   expect(toastBox.y + toastBox.height).toBeLessThanOrEqual(navBox.y);
-  await nav(page, 'Records').click();
+  await openJournal(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Records' })).toBeVisible();
 
   // The learner sheet is padded while the toast shows: Export is clickable

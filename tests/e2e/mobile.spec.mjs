@@ -19,6 +19,7 @@ const ROUTES = [
   ['levelset', `levelset/${LEARNERS.rowan.id}`],
   ['reading', `learner/${LEARNERS.rowan.id}`],
   ['books', `learner/${LEARNERS.rowan.id}/books`],
+  ['projects', 'projects'],
 ];
 
 for (const [name, hash] of ROUTES) {
@@ -62,7 +63,7 @@ test('bottom navigation, the top-bar guide and the compact learner switcher', as
   await gotoApp({ seed: {} });
   const bottom = page.getByRole('navigation', { name: 'Main' });
   await expect(bottom.getByRole('button')).toHaveCount(4);
-  for (const [label, heading] of [['Path', 'Curriculum realms'], ['Projects', 'Records'], ['Rowan', 'Rowan Example'], ['Today', "Good morning — Rowan Example's Wednesday"]]) {
+  for (const [label, heading] of [['Path', 'Curriculum realms'], ['Projects', 'Projects & Journal'], ['Rowan', 'Rowan Example'], ['Today', "Good morning — Rowan Example's Wednesday"]]) {
     await bottom.getByRole('button', { name: label, exact: true }).click();
     await expect(page.getByRole('heading', { name: heading, exact: true }).first()).toBeVisible();
     await expect(bottom.getByRole('button', { name: label, exact: true })).toHaveAttribute('aria-current', 'page');

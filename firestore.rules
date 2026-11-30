@@ -23,7 +23,7 @@ rules_version = '2';
 //   - settings: map | null (optional) - family preferences (hashed PIN, calendar)
 //   - progress, records, tests, plan, challenges, adaptations, suggestions,
 //     recall, practice, activity, game, daily, interests, requests, levelset,
-//     reading: map (optional) - per-learner data maps keyed by learner id
+//     reading, projects: map (optional) - per-learner data maps keyed by learner id
 //   Note: Forward-compatible top-level unknown fields from newer Harrington
 //   versions are intentionally preserved (see src/js/schema.js & store.js),
 //   capped at 40 total top-level keys to prevent unbounded unknown-key bloat.
@@ -138,7 +138,8 @@ service cloud.firestore {
         && isOptionalMap(data, 'interests')
         && isOptionalMap(data, 'requests')
         && isOptionalMap(data, 'levelset')
-        && isOptionalMap(data, 'reading');
+        && isOptionalMap(data, 'reading')
+        && isOptionalMap(data, 'projects');
     }
 
     function isValidLesson(data, lessonId) {

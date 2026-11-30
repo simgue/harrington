@@ -1,6 +1,6 @@
 // Placement (HAR-14): bulk-mark earlier topics mastered for an older learner,
 // from the learner menu or a subject card, and undo it from Records.
-import { test, expect, modal, nav, expectToast, openHubTool } from './fixtures.mjs';
+import { test, expect, modal, nav, expectToast, openHubTool, openJournal } from './fixtures.mjs';
 import { readFileSync } from 'node:fs';
 import { LEARNERS } from './support/family.mjs';
 import { CACHE_DIR } from './support/taxonomy.mjs';
@@ -50,7 +50,7 @@ test('place a 9-year-old in Mathematics from the Learner hub, then undo it', asy
   expect(math).toBeGreaterThan(100);
   await nav(page, 'Today').click();
   await expect(page.getByRole('region', { name: 'Where Sage Example is at' })).toContainText(/[1-9]\d* of \d+ topics/);
-  await nav(page, 'Records').click();
+  await openJournal(page);
   const card = page.locator('div.rounded-2xl', { hasText: 'Placement: marked' });
   page.once('dialog', (d) => { expect(d.message()).toMatch(/^Return these \d+ topics to their status before the placement\?$/); d.accept(); });
   await card.getByRole('button', { name: 'Undo placement' }).click();

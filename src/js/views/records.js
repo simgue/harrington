@@ -5,7 +5,7 @@ import { el, esc, analysisHtml, ratingStars, refreshIcons, toast, openModal, fmt
 import { openRecorder, audioPlayer, coverageCandidates, coverageClaimField } from '../recorder.js';
 import { aiDiscussionAnalysis } from '../ai.js';
 import { aiErrorBlock, gateAi } from '../ai-status.js';
-import { savedAnalysis, regenerateButton, analysisOptIn, notesIncludedLine } from './recordings.js';
+import { savedAnalysis, regenerateButton, analysisOptIn, notesIncludedLine, openRecordingsLibrary } from './recordings.js';
 import { coverageFields } from '../daily.js';
 import { openLesson } from './lesson.js';
 import { openPrintables } from './printables.js';
@@ -22,23 +22,26 @@ export const TYPES = {
 };
 
 let recFilter = 'all';
+let recQuery = '';
 let recFilterFor = null; // learner the filter belongs to; reset on switch
 
-export function renderRecords(params, { navigate }) {
+export function renderRecords(params, { navigate, embedded = false }) {
   const d = getData();
   const active = store.activeStudent();
-  const root = el(`<div class="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8 fade-up"></div>`);
+  const root = el(`<div class="${embedded ? 'max-w-4xl' : 'max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8'} fade-up"></div>`);
 
   const header = el(`<div class="flex flex-wrap items-start justify-between gap-3 mb-5">
     <div class="min-w-0 flex-1 basis-52">
-      <h1 class="font-display text-2xl sm:text-3xl font-600">Records</h1>
+      ${embedded ? '<h2 class="font-display text-xl font-600">Journal &amp; Voice</h2>' : '<h1 class="font-display text-2xl sm:text-3xl font-600">Records</h1>'}
       <p class="text-ink-soft text-sm mt-1">Observations, questions and discussions for <span class="font-600 text-ink [overflow-wrap:anywhere]">${esc(active?.name || 'your student')}</span>.</p>
     </div>
     <div class="shrink-0 flex flex-wrap gap-2 max-w-full">
+      <button id="rec-lib" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-paper-card border border-paper-line hover:border-brand/40 text-ink text-sm font-medium transition-colors"><i data-lucide="folder" class="w-4 h-4 shrink-0 text-brand"></i>Recordings</button>
       <button id="rec" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#a4473a] hover:bg-[#86372c] text-white text-sm font-medium transition-colors"><i data-lucide="mic" class="w-4 h-4 shrink-0"></i>Record</button>
       <button id="new" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-sm font-medium transition-colors"><i data-lucide="plus" class="w-4 h-4 shrink-0"></i>New record</button>
     </div>
   </div>`);
+  header.querySelector('#rec-lib').onclick = () => openRecordingsLibrary();
   header.querySelector('#new').onclick = () => openRecordForm(active?.id);
   header.querySelector('#rec').onclick = () => openRecorder(active?.id);
   root.appendChild(header);
@@ -46,39 +49,60 @@ export function renderRecords(params, { navigate }) {
 
   if (!active) { root.appendChild(el(`<p class="text-ink-soft">Add a student to start recording.</p>`)); return root; }
 
-  root.appendChild(coverageLink(active, d, navigate));
+  if (!embedded) root.appendChild(coverageLink(active, d, navigate));
   root.appendChild(archivedTopics(active));
 
-  if (recFilterFor !== active.id) { recFilter = 'all'; recFilterFor = active.id; }
+  if (recFilterFor !== active.id) { recFilter = 'all'; recQuery = ''; recFilterFor = active.id; }
   const all = store.recordsFor(active.id);
+
+  // Search box for journal notes, transcripts, and topics
+  const searchWrap = el(`<div class="mb-3">
+    <label for="rec-search" class="sr-only">Search records</label>
+    <input id="rec-search" type="search" value="${esc(recQuery)}" placeholder="Search notes, transcripts, or topics…" class="w-full h-11 px-4 rounded-full border border-paper-line bg-paper-card text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand" />
+  </div>`);
+  const searchInput = searchWrap.querySelector('#rec-search');
+  root.appendChild(searchWrap);
 
   // filter chips
   const chips = el(`<div class="flex gap-2 overflow-x-auto pb-2 mb-4"></div>`);
+  const rerender = () => {
+    if (embedded) navigate('projects', { id: 'journal' });
+    else navigate('records');
+  };
   const addChip = (key, label) => {
     const on = recFilter === key;
     const c = el(`<button class="shrink-0 px-3 py-1.5 rounded-full text-sm font-medium border ${on ? 'bg-ink text-white border-transparent' : 'bg-paper-card text-ink-soft border-paper-line'}">${esc(label)}</button>`);
-    c.onclick = () => { recFilter = key; navigate('records'); };
+    c.onclick = () => { recFilter = key; rerender(); };
     chips.appendChild(c);
   };
   addChip('all', `All (${all.length})`);
   Object.entries(TYPES).forEach(([k, v]) => addChip(k, v.label));
   root.appendChild(chips);
 
-  const filtered = recFilter === 'all' ? all : all.filter(r => r.type === recFilter);
-
-  if (filtered.length === 0) {
-    root.appendChild(el(`<div class="text-center py-16 text-ink-faint">
-      <i data-lucide="notebook-pen" class="w-10 h-10 mx-auto mb-3"></i>
-      <p class="text-sm">No records yet. Capture what you observe as your student learns.</p>
-    </div>`));
+  const listWrap = el(`<div id="rec-list"></div>`);
+  const paintList = () => {
+    const q = recQuery.trim().toLowerCase();
+    const filtered = all.filter(r => {
+      if (recFilter !== 'all' && r.type !== recFilter) return false;
+      if (!q) return true;
+      const hay = [r.title, r.note, r.transcript, r.topicName, ...coverageNames(r)].filter(Boolean).join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+    if (filtered.length === 0) {
+      listWrap.replaceChildren(el(`<div class="text-center py-16 text-ink-faint">
+        <i data-lucide="notebook-pen" class="w-10 h-10 mx-auto mb-3"></i>
+        <p class="text-sm">${q ? 'No records match that search.' : 'No records yet. Capture what you observe as your student learns.'}</p>
+      </div>`));
+    } else {
+      const list = el(`<div class="space-y-3"></div>`);
+      filtered.forEach(r => list.appendChild(recordCard(r, active, d, navigate)));
+      listWrap.replaceChildren(list);
+    }
     refreshIcons();
-    return root;
-  }
-
-  const list = el(`<div class="space-y-3"></div>`);
-  filtered.forEach(r => list.appendChild(recordCard(r, active, d, navigate)));
-  root.appendChild(list);
-  refreshIcons();
+  };
+  searchInput.addEventListener('input', () => { recQuery = searchInput.value; paintList(); });
+  root.appendChild(listWrap);
+  paintList();
   return root;
 }
 
@@ -407,6 +431,7 @@ export function openRecordForm(studentId, topic = null, options = {}) {
     if (!note && !title) { toast('Add a title or note', 'error'); return; }
     const rec = { type: selType, title, note, rating: rating || null, topicId: fd.get('topicId') || null };
     if (rec.topicId) rec.topicName = d.byId.get(rec.topicId)?.name || null;
+    if (options.projectId) rec.projectId = options.projectId;
     Object.assign(rec, coverageFields(coverageTopics, !!fd.get('claimCoverage'), options.source));
     store.addRecord(studentId, rec);
     toast('Record saved', 'success');

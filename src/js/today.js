@@ -396,7 +396,7 @@ export function todayPlan(student, dateKey = keyOf(new Date())) {
     calendarTopics,
     recommended,
     reading,
-    projects: [],
+    projects: store.projectsFor(student.id),
     levelsetObserveCount,
     totalMastered,
     standardsIndex: d.standards?.index || null,
