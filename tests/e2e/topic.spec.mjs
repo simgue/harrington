@@ -92,22 +92,19 @@ test.describe('without AI', () => {
     await shot('topic-mastered-manually');
     await api.waitForState((s) => s.progress?.[ROWAN]?.[ONE.id]?.status === 'mastered');
 
-    // Dashboard: hero count, Mathematics card and recent growth reflect it.
+    // Today: hero summary pill and Where Rowan is at bar reflect the mastered topic.
     await nav(page, 'Dashboard').click();
-    await expect(page.getByText(/1 of 1,?845 topics mastered/)).toBeVisible();
-    await expect(page.getByRole('button', { name: /Mathematics.*1\/576 mastered.*0% complete/ })).toBeVisible();
-    const growth = page.locator('section', { has: page.getByRole('heading', { name: 'Recent growth' }) });
-    await expect(growth.getByRole('button', { name: /One-to-one counting.*Bloom.*Mastered/ })).toBeVisible();
+    await expect(page.getByText(/1 of \d+ Maths/)).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Where Rowan Example is at' })).toContainText(/1 of \d+ topics/);
 
     // And back to not started.
-    await growth.getByRole('button', { name: /One-to-one counting/ }).click();
+    await page.goto(`/#${topicHash(ONE.id)}`);
     await setTopicStatus(page, 'Not started');
     await expectToast(page, 'Marked as not started');
     await expectChip(/Sprout\s*· Not started/);
     await nav(page, 'Dashboard').click();
-    await expect(page.getByText(/0 of 1,?845 topics mastered/)).toBeVisible();
-    // A topic set back to "not started" leaves recent growth.
-    await expect(page.locator('section', { has: page.getByRole('heading', { name: 'Recent growth' }) }).getByRole('button', { name: /One-to-one counting/ })).toHaveCount(0);
+    await expect(page.getByText(/0 of \d+ Maths/)).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Where Rowan Example is at' })).toContainText(/0 of \d+ topics/);
   });
 
   test('records for this topic: add, view, record; section recordings', async ({ page, api, gotoApp, shot }) => {
@@ -343,7 +340,8 @@ test.describe('with the mock AI provider', () => {
     await expect(review.getByText('Recall session complete!')).toBeVisible();
     await expect(review).toContainText('1 card reviewed');
     await review.getByRole('button', { name: 'Done' }).click();
-    await expect(page.getByRole('button', { name: /^Active recall Practice recall/ })).toBeVisible();
+    // HAR-71: Quick review card disappears when nothing is due.
+    await expect(page.getByRole('button', { name: /Active recall · \d+ due/ })).toHaveCount(0);
 
     // A day later the remembered and missed cards are due again.
     await page.clock.setFixedTime(new Date(FIXED_NOW.getTime() + 86_400_000));
@@ -389,7 +387,7 @@ test.describe('with the mock AI provider', () => {
     await practice.getByRole('button', { name: 'Continue' }).click();
     await expect(practice.getByText('Practice session complete!')).toBeVisible();
     await practice.getByRole('button', { name: 'Done' }).click();
-    await expect(page.getByRole('button', { name: /^Spaced practice Missed test questions/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Spaced practice · \d+ due/ })).toHaveCount(0);
   });
 
   test('section check unlocks once every topic in the section is mastered', async ({ page, api, gotoApp, mockAi, shot }) => {

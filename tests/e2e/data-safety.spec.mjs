@@ -338,10 +338,9 @@ test('two tabs: the losing tab says which change it discarded, once, and Try aga
   await conflict.getByRole('button', { name: 'Try again' }).click();
   const state = await api.waitForState((s) => s.progress?.[ROWAN]?.[TOPICS.howMany.id]?.status === 'practicing');
   expect(state.progress[ROWAN][TOPICS.oneToOne.id].status).toBe('learning');
+  await expect(other.getByRole('group', { name: 'Set status' }).getByRole('button', { name: 'Practicing' })).toHaveAttribute('aria-pressed', 'true');
   await nav(other, 'Dashboard').click();
-  const growth = other.locator('section', { has: other.getByRole('heading', { name: 'Recent growth' }) });
-  await expect(growth.getByRole('button', { name: /One-to-one counting.*Learning/ })).toBeVisible();
-  await expect(growth.getByRole('button', { name: /How Many in Total\?.*Practicing/ })).toBeVisible();
+  await expect(other.locator('article.today-stop').first()).toContainText('One-to-one counting');
   await expect(toasts.getByText(/Another device saved/)).toHaveCount(0);
   await other.close();
 });
@@ -372,11 +371,10 @@ test('a first dashboard render that loses is put back silently, can be picked, a
   expect(saved.progress[ROWAN][TOPICS.oneToOne.id].status).toBe('learning');
   await expect(toasts.getByText(/Another device saved/)).toHaveCount(0);
 
-  // The put-back day can be picked.
-  const choice = page.getByRole('group', { name: 'Literacy: pick one' }).locator('button[aria-pressed]').first();
-  await choice.click();
-  await expect(choice).toHaveAttribute('aria-pressed', 'true');
-  await api.waitForState((s) => !!s.daily?.[ROWAN]?.[TODAY_KEY]?.picks?.literacy);
+  // The put-back day can be picked (swap on Stop 3 picks from literacy).
+  const swap = page.locator('article.today-stop button.stop-swap').last();
+  await swap.click();
+  await api.waitForState((s) => !!s.daily?.[ROWAN]?.[TODAY_KEY]?.picks?.literacy || !!s.daily?.[ROWAN]?.[TODAY_KEY]?.picks?.numeracy);
 
   // A later lost status change still names itself and offers Try again.
   const { state: later } = await api.getState();
@@ -390,7 +388,7 @@ test('a first dashboard render that loses is put back silently, can be picked, a
   await conflict.getByRole('button', { name: 'Try again' }).click();
   const state = await api.waitForState((s) => s.progress?.[ROWAN]?.[TOPICS.howMany.id]?.status === 'learning');
   expect(state.progress[ROWAN][TOPICS.oneToOne.id].status).toBe('practicing');
-  expect(state.daily[ROWAN][TODAY_KEY].picks.literacy).toBeTruthy();
+  expect(state.daily[ROWAN][TODAY_KEY].picks.literacy || state.daily[ROWAN][TODAY_KEY].picks.numeracy).toBeTruthy();
   // The two 412s are the browser logging the refused saves; nothing else.
   expect(errors.filter((e) => !e.includes('status of 412'))).toEqual([]);
 });
@@ -401,17 +399,16 @@ test('two tabs opened together on the dashboard raise no conflict (F17, fixed)',
   // Both tabs write today's offers as they render; whichever loses says nothing.
   await api.seed({});
   await Promise.all([page.goto('/'), other.goto('/')]);
-  await expect(other.getByRole('heading', { name: "Rowan Example's Wednesday" })).toBeVisible();
-  await expect(page.getByRole('heading', { name: "Rowan Example's Wednesday" })).toBeVisible();
+  await expect(other.getByRole('heading', { name: "Good morning — Rowan Example's Wednesday" })).toBeVisible();
+  await expect(page.getByRole('heading', { name: "Good morning — Rowan Example's Wednesday" })).toBeVisible();
   await api.waitForState((s) => !!s.daily?.[ROWAN]);
   // Give a losing boot write time to come back as a 412 before checking.
   await other.waitForTimeout(1500);
   for (const tab of [page, other]) await expect(tab.locator('#toast-root').getByText(/Another device saved/)).toHaveCount(0);
-  // Both tabs can still pick today's choices.
+  // Both tabs can still swap today's stop.
   for (const tab of [page, other]) {
-    const choice = tab.getByRole('group', { name: 'Numeracy: pick one' }).locator('button[aria-pressed]').first();
-    await choice.click();
-    await expect(choice).toHaveAttribute('aria-pressed', 'true');
+    const swapBtn = tab.locator('article.today-stop button.stop-swap').first();
+    await swapBtn.click();
   }
   await other.close();
 });

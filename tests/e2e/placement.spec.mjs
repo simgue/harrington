@@ -1,6 +1,6 @@
 // Placement (HAR-14): bulk-mark earlier topics mastered for an older learner,
 // from the learner menu or a subject card, and undo it from Records.
-import { test, expect, modal, nav, expectToast } from './fixtures.mjs';
+import { test, expect, modal, nav, expectToast, openHubTool } from './fixtures.mjs';
 import { readFileSync } from 'node:fs';
 import { LEARNERS } from './support/family.mjs';
 import { CACHE_DIR } from './support/taxonomy.mjs';
@@ -10,13 +10,14 @@ const MATH_IDS = new Set(JSON.parse(readFileSync(`${CACHE_DIR}/topics.json`, 'ut
 const SAGE = LEARNERS.sage.id;
 const mastered = (s) => Object.values(s.progress?.[SAGE] || {}).filter((p) => p.status === 'mastered').length;
 
-test('place a 9-year-old in Mathematics from the subject card, then undo it', async ({ page, api, gotoApp, shot }) => {
+test('place a 9-year-old in Mathematics from the Learner hub, then undo it', async ({ page, api, gotoApp, shot }) => {
   await gotoApp({ seed: { active: 'sage' } });
-  await expect(page.getByRole('button', { name: /Mathematics.*0\/576 mastered/ })).toBeVisible();
-  await page.getByRole('button', { name: 'Placement for Mathematics' }).click();
+  await expect(page.getByRole('region', { name: 'Where Sage Example is at' })).toContainText(/0 of \d+ topics/);
+  await openHubTool(page, 'Placement');
 
   const m = modal(page);
   await expect(m.getByRole('heading', { name: 'Place Sage Example' })).toBeVisible();
+  await m.getByLabel('Subject').selectOption('Mathematics');
   await expect(m.getByLabel('Subject')).toHaveValue('Mathematics');
   await expect(m.getByLabel('Area')).toHaveValue('');
   // Default: up to the learner's age minus one.
@@ -44,11 +45,11 @@ test('place a 9-year-old in Mathematics from the subject card, then undo it', as
   expect(Object.values(state.progress[SAGE]).every((p) => p.source === 'placement')).toBe(true);
   await shot('dashboard-after-placement');
 
-  // The dashboard ring moves; the record can be undone once.
-  // Prerequisites can sit in other subjects; count only Mathematics.
+  // The Today progress bar moves; the record can be undone once.
   const math = Object.entries(state.progress[SAGE]).filter(([id, p]) => MATH_IDS.has(id) && p.status === 'mastered').length;
   expect(math).toBeGreaterThan(100);
-  await expect(page.getByRole('button', { name: new RegExp(`Mathematics.*\\b${math}/576 mastered`) })).toBeVisible();
+  await nav(page, 'Today').click();
+  await expect(page.getByRole('region', { name: 'Where Sage Example is at' })).toContainText(/[1-9]\d* of \d+ topics/);
   await nav(page, 'Records').click();
   const card = page.locator('div.rounded-2xl', { hasText: 'Placement: marked' });
   page.once('dialog', (d) => { expect(d.message()).toMatch(/^Return these \d+ topics to their status before the placement\?$/); d.accept(); });
@@ -56,7 +57,7 @@ test('place a 9-year-old in Mathematics from the subject card, then undo it', as
   await expect(card).toContainText('Placement undone');
   await api.waitForState((s) => mastered(s) === 0);
   await nav(page, 'Dashboard').click();
-  await expect(page.getByRole('button', { name: /Mathematics.*0\/576 mastered/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Where Sage Example is at' })).toContainText(/0 of \d+ topics/);
 });
 
 test('placement from the learner menu, narrowed to one area and age', async ({ page, api, gotoApp }) => {

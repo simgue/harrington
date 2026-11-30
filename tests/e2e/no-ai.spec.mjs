@@ -1,7 +1,7 @@
 // Runs against the app server with no AI provider. With HAR-13 every
 // AI-backed control is replaced by a quiet "Needs a local AI provider" chip
 // that links to the setup instructions, and nothing is saved as if it worked.
-import { test, expect, modal, closeModal, nav, childView } from './fixtures.mjs';
+import { test, expect, modal, closeModal, nav, childView, openHubTool, openGuideButton, childViewButton } from './fixtures.mjs';
 import { LEARNERS, TOPICS } from './support/family.mjs';
 
 const ROWAN = LEARNERS.rowan.id;
@@ -86,7 +86,7 @@ test('quest log, calendar, insights, records and recordings show chips', async (
   await expect(log.getByRole('button', { name: 'Mark as learning' })).toBeVisible();
 
   // F19 (fixed by #29): the calendar renders without a provider again.
-  await nav(page, 'Calendar').click();
+  await openHubTool(page, 'Schedule');
   await expect(page.getByRole('heading', { name: 'Daily Calendar' })).toBeVisible();
   const day = page.locator('div.space-y-5', { has: page.getByText('New today', { exact: true }) });
   for (const name of ['Lesson', 'Test', 'Open lesson']) {
@@ -102,14 +102,14 @@ test('quest log, calendar, insights, records and recordings show chips', async (
   await expectNoFailureCopy(page);
   await shot('calendar-chips');
 
-  await nav(page, 'Insights').click();
+  await openHubTool(page, 'Insights');
   await expect(page.getByRole('heading', { name: 'Insights' }).first()).toBeVisible();
   const review = page.locator('div.rounded-2xl', { has: page.getByRole('heading', { name: 'Progress review' }) });
   await expect(review.getByRole('button', { name: 'Generate' })).toHaveCount(0);
   await expect(chips(review)).toHaveCount(1);
   await shot('insights-chip', { locator: review });
 
-  await nav(page, 'Records').click();
+  await nav(page, 'Projects').click();
   const discussion = page.locator('div.rounded-2xl', { hasText: 'Talked about sharing' });
   await expect(discussion.getByRole('button', { name: 'Analyse & get advice' })).toHaveCount(0);
   await expect(chips(discussion)).toHaveCount(1);
@@ -119,7 +119,7 @@ test('quest log, calendar, insights, records and recordings show chips', async (
   await expect(recording.getByRole('button', { name: 'Regenerate' })).toHaveCount(0);
   await shot('records-chips');
 
-  await nav(page, 'Dashboard').click();
+  await nav(page, 'Today').click();
   await page.getByRole('button', { name: /Recordings folder/ }).click();
   await expect(modal(page).getByRole('button', { name: 'Regenerate' })).toHaveCount(0);
   await expect(modal(page)).toContainText('Saved earlier advice.');
@@ -128,17 +128,15 @@ test('quest log, calendar, insights, records and recordings show chips', async (
 
 test('dashboard and child view hide what needs AI', async ({ page, gotoApp, shot }) => {
   await gotoApp({ seed: { progress: { [ONE.id]: 'mastered' } } });
-  // The preview banner reads /api/health (F4).
+  // The preview footer reads /api/health (F4).
   await expect(page.getByText('Self-hosted preview · family data stays on this server · No AI provider set up; everything else works')).toBeVisible();
-  // No refresher stop on Today's path; the recall card is disabled and says why.
+  // HAR-71: no refresher stop and zero dead AI-disabled cards on Today when AI is off.
   await expect(page.getByRole('button', { name: /Refresher quiz · / })).toHaveCount(0);
-  const recall = page.getByRole('button', { name: /^Active recall/ });
-  await expect(recall).toBeDisabled();
-  await expect(recall).toContainText('Recall cards need a local AI provider.');
-  await expect(page.getByRole('button', { name: /^Spaced practice/ })).toContainText('Mastery tests need a local AI provider.');
+  await expect(page.getByRole('button', { name: /^Active recall/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Spaced practice/ })).toHaveCount(0);
   await shot('dashboard-no-ai', { full: false });
 
-  await page.getByRole('button', { name: "Rowan Example's view" }).click();
+  await childViewButton(page, 'Rowan Example').click();
   const view = childView(page);
   await expect(view.getByRole('button', { name: /Plant something new/ })).toBeVisible();
   await expect(view.getByRole('button', { name: /My collection/ })).toBeVisible();
@@ -151,7 +149,7 @@ test('dashboard and child view hide what needs AI', async ({ page, gotoApp, shot
 
 test('the guide still labels the AI features', async ({ page, gotoApp }) => {
   await gotoApp({ seed: {} });
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Guide' }).click();
+  await openGuideButton(page).click();
   expect(await modal(page).getByText('Needs a local AI provider; see the README.').count()).toBeGreaterThan(3);
 });
 

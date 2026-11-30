@@ -97,10 +97,9 @@ test('quest log: select a skill, open its page, record evidence, mark as learnin
   await expect(page.getByRole('heading', { level: 1, name: TOPICS.oneToOne.name })).toBeVisible();
 
   await nav(page, 'Dashboard').click();
-  const growth = page.locator('section', { has: page.getByRole('heading', { name: 'Recent growth' }) });
-  await expect(growth.getByRole('button', { name: /One-to-one counting.*Bud.*Learning/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Mathematics.*0\/576 mastered.*Sprout/ })).toBeVisible();
-  await expect(page.locator('section', { has: page.getByRole('heading', { name: 'Recent evidence' }) })).toContainText('Counted spoons at dinner');
+  await expect(page.locator('article.today-stop').first()).toContainText('One-to-one counting');
+  await expect(page.locator('article.today-stop').first()).toContainText(/Working on/i);
+  await expect(page.getByRole('region', { name: 'This week' })).toContainText('Counted spoons at dinner');
 });
 
 test('a locked skill explains its foundations and cannot be marked as learning', async ({ page, gotoApp, shot }) => {

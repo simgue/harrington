@@ -1,6 +1,6 @@
 // The child view overlay opened from the dashboard (with HAR-15: a parent PIN,
 // the child-safe topic card and score-free activities).
-import { test, expect, modal, closeModal, expectToast, childView, leaveChildView, TEST_PIN } from './fixtures.mjs';
+import { test, expect, modal, closeModal, expectToast, childView, leaveChildView, TEST_PIN, childViewButton } from './fixtures.mjs';
 import { FIXED_NOW } from './support/env.mjs';
 import { LEARNERS, TOPICS } from './support/family.mjs';
 import { CHALLENGE_QUESTIONS } from './mock-ai-server.mjs';
@@ -8,7 +8,7 @@ import { CHALLENGE_QUESTIONS } from './mock-ai-server.mjs';
 const ROWAN = LEARNERS.rowan.id;
 
 async function openChildView(page) {
-  await page.getByRole('button', { name: "Rowan Example's view" }).click();
+  await childViewButton(page, 'Rowan Example').click();
   await expect(childView(page)).toBeVisible();
 }
 
@@ -147,9 +147,7 @@ test('a story-time pick opens the child topic card and shows on the dashboard', 
   await expect(story).toContainText('great choice!');
   await expect(story.locator('button[aria-pressed="true"]')).toContainText(pickName);
   await leaveChildView(page);
-  const lane = page.getByRole('group', { name: 'Literacy: pick one' });
-  await expect(lane).toContainText('Rowan Example picked');
-  await expect(lane.locator('button[aria-pressed="true"]')).toContainText(pickName);
+  await expect(page.locator('article.today-stop').filter({ hasText: pickName })).toBeVisible();
 });
 
 test('big buttons without progress: challenge locked, collection, tell about my day', async ({ page, gotoApp, shot }) => {

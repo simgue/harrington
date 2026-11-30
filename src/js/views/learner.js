@@ -8,11 +8,14 @@ import * as store from '../store.js';
 import { el, esc, keepFocus, openModal, refreshIcons, toast } from '../ui.js';
 import { sequenceById } from '../phonics/sequence.js';
 import { GRAPHEME_MAX, readingSummary, stageChecklist, stageOf, trickyOf, WORD_MAX } from '../phonics/reading.js';
+import { learnerYear, yearLabel } from '../curriculum.js';
+import { openPlacement } from './placement.js';
 import { renderBooks } from './books.js';
 
 const CARD = 'bg-paper-card border border-paper-line rounded-2xl p-4 sm:p-5';
 const BTN = 'inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-full text-sm font-medium';
 const tileCls = (on) => `relative inline-flex items-center justify-center min-w-[44px] h-11 px-2.5 rounded-xl border text-lg font-600 cursor-pointer select-none ${on ? 'bg-brand-light border-brand text-ink' : 'bg-paper border-paper-line text-ink-soft'}`;
+const INTEREST_SUGGESTIONS = ['Animals', 'Building things', 'Gardening', 'Cooking', 'Music', 'Drawing', 'Space', 'Vehicles', 'Stories', 'Sports'];
 
 export function renderLearner(params, { navigate }) {
   const student = store.get().students.find(s => s.id === params.id) || store.activeStudent();
@@ -20,12 +23,48 @@ export function renderLearner(params, { navigate }) {
   if (!student) { root.appendChild(el(`<p class="text-ink-soft">Add a student first.</p>`)); return root; }
   if (params.sub === 'books') return renderBooks(student, { navigate });
   const reading = store.readingFor(student.id);
+  const year = learnerYear(student);
 
   root.appendChild(el(`<div class="mb-5">
-    <p class="text-xs font-600 uppercase tracking-wide text-ink-faint mb-1">Parent view</p>
+    <p class="text-xs font-600 uppercase tracking-wide text-ink-faint mb-1">Learner &amp; family hub</p>
     <h1 class="font-display text-2xl sm:text-3xl font-600 [overflow-wrap:anywhere]">${esc(student.name)}</h1>
-    <p class="text-ink-soft text-sm mt-1">Age ${store.studentAge(student)}</p>
+    <p class="text-ink-soft text-sm mt-1">Age ${esc(store.studentAge(student))}${year ? ` · Australian Curriculum ${esc(yearLabel(year))}` : ''}</p>
   </div>`));
+
+  // Calm quick-access hub for tools tucked out of the 4-tab shell
+  const hub = el(`<section aria-label="Learner and family tools" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 mb-6">
+    <button id="hub-level" class="text-left rounded-2xl bg-paper-card border border-paper-line hover:border-brand/40 p-3.5 transition-colors min-w-0">
+      <span class="w-9 h-9 rounded-full bg-sage-light text-brand flex items-center justify-center mb-2"><i data-lucide="clipboard-list" class="w-4.5 h-4.5"></i></span>
+      <span class="block text-sm font-600 leading-snug">Level Check</span>
+      <span class="block text-xs text-ink-faint mt-0.5">10-min starting point</span>
+    </button>
+    <button id="hub-place" class="text-left rounded-2xl bg-paper-card border border-paper-line hover:border-brand/40 p-3.5 transition-colors min-w-0">
+      <span class="w-9 h-9 rounded-full bg-butter-light text-butter-deep flex items-center justify-center mb-2"><i data-lucide="list-checks" class="w-4.5 h-4.5"></i></span>
+      <span class="block text-sm font-600 leading-snug">Placement</span>
+      <span class="block text-xs text-ink-faint mt-0.5">Mark prior mastery</span>
+    </button>
+    <button id="hub-cal" class="text-left rounded-2xl bg-paper-card border border-paper-line hover:border-brand/40 p-3.5 transition-colors min-w-0">
+      <span class="w-9 h-9 rounded-full bg-sky-light text-sky-deep flex items-center justify-center mb-2"><i data-lucide="calendar-days" class="w-4.5 h-4.5"></i></span>
+      <span class="block text-sm font-600 leading-snug">Schedule</span>
+      <span class="block text-xs text-ink-faint mt-0.5">Home days &amp; breaks</span>
+    </button>
+    <button id="hub-ins" class="text-left rounded-2xl bg-paper-card border border-paper-line hover:border-brand/40 p-3.5 transition-colors min-w-0">
+      <span class="w-9 h-9 rounded-full bg-lavender-light text-lavender-deep flex items-center justify-center mb-2"><i data-lucide="sparkles" class="w-4.5 h-4.5"></i></span>
+      <span class="block text-sm font-600 leading-snug">Insights</span>
+      <span class="block text-xs text-ink-faint mt-0.5">Progress &amp; tests</span>
+    </button>
+    <button id="hub-ai" class="text-left rounded-2xl bg-paper-card border border-paper-line hover:border-brand/40 p-3.5 transition-colors min-w-0 col-span-2 sm:col-span-1">
+      <span class="w-9 h-9 rounded-full bg-rose-light text-rose-deep flex items-center justify-center mb-2"><i data-lucide="plug-zap" class="w-4.5 h-4.5"></i></span>
+      <span class="block text-sm font-600 leading-snug">AI provider</span>
+      <span class="block text-xs text-ink-faint mt-0.5">${store.aiAvailable() ? 'Set up' : 'Optional'}</span>
+    </button>
+  </section>`);
+  hub.querySelector('#hub-level').onclick = () => navigate('levelset', { id: student.id });
+  hub.querySelector('#hub-place').onclick = () => openPlacement(student);
+  hub.querySelector('#hub-cal').onclick = () => navigate('calendar');
+  hub.querySelector('#hub-ins').onclick = () => navigate('insights');
+  hub.querySelector('#hub-ai').onclick = () => navigate('settings');
+  root.appendChild(hub);
 
   const section = el(`<section aria-labelledby="reading-h" class="space-y-4">
     <div class="${CARD}">
@@ -173,7 +212,63 @@ export function renderLearner(params, { navigate }) {
   prefs.querySelectorAll('input[name=layout]').forEach(r => {
     r.onchange = () => store.setReading(student.id, { prefs: { ...store.readingFor(student.id).prefs, layout: r.value } }, { quiet: true });
   });
+
+  // Interests (moved from Today so the daily view stays calm and focused)
+  root.appendChild(interestsCard(student));
   return root;
+}
+
+function interestsCard(student) {
+  const current = store.interestsFor(student.id);
+  const lower = (x) => x.toLowerCase();
+  const on = new Set(current.chips.map(lower));
+  const chips = [...INTEREST_SUGGESTIONS, ...current.chips.filter(c => !INTEREST_SUGGESTIONS.some(x => lower(x) === lower(c)))];
+  const card = el(`<section class="${CARD} mt-6 min-w-0" aria-labelledby="int-h">
+    <h2 id="int-h" class="font-display text-lg font-600 flex items-center gap-2 min-w-0"><i data-lucide="sparkles" class="w-5 h-5 text-butter-deep shrink-0"></i><span class="min-w-0 [overflow-wrap:anywhere]">${esc(student.name)}'s interests</span></h2>
+    <p class="text-xs text-ink-faint mt-0.5 mb-3">What they're into lately. Tap to choose.</p>
+    <div class="chips flex flex-wrap gap-1.5"></div>
+    <form class="add flex gap-1.5 mt-2.5">
+      <input name="chip" maxlength="40" placeholder="Add your own…" aria-label="Add an interest" class="flex-1 min-w-0 h-10 px-3 rounded-full border border-paper-line bg-paper text-sm focus:outline-none focus:ring-2 focus:ring-brand/30" />
+      <button class="h-10 px-4 rounded-full bg-brand-light text-brand text-xs font-600 hover:bg-sage-light">Add</button>
+    </form>
+    <label class="block text-xs font-600 text-ink-soft mt-3 mb-1" for="int-text">Anything else?</label>
+    <textarea id="int-text" name="text" rows="2" maxlength="500" placeholder="e.g. asks lots of questions about how bridges stay up" class="w-full px-3 py-2 rounded-2xl border border-paper-line bg-paper text-sm resize-none focus:outline-none focus:ring-2 focus:ring-brand/30">${esc(current.text)}</textarea>
+  </section>`);
+  const text = card.querySelector('textarea');
+  let textTimer = null;
+  const save = (patch, opts) => {
+    clearTimeout(textTimer);
+    store.setInterests(student.id, { ...store.interestsFor(student.id), text: text.value, ...patch }, opts);
+  };
+  const addChip = (chip) => {
+    const list = store.interestsFor(student.id).chips;
+    if (list.some(x => lower(x) === lower(chip))) return;
+    if (list.length >= store.INTEREST_CHIPS_MAX) { toast(`Up to ${store.INTEREST_CHIPS_MAX} interests; tap one to remove it first`, 'error'); return; }
+    save({ chips: [...list, chip] });
+  };
+  const wrap = card.querySelector('.chips');
+  chips.forEach(chip => {
+    const sel = on.has(lower(chip));
+    const b = el(`<button type="button" aria-pressed="${esc(sel)}" class="px-3 py-1.5 rounded-full text-xs font-600 transition-colors ${sel ? 'bg-butter text-ink' : 'bg-paper text-ink-soft hover:bg-butter-light'}">${esc(chip)}</button>`);
+    b.onclick = () => {
+      if (sel) save({ chips: store.interestsFor(student.id).chips.filter(x => lower(x) !== lower(chip)) });
+      else addChip(chip);
+    };
+    wrap.appendChild(b);
+  });
+  card.querySelector('.add').onsubmit = (e) => {
+    e.preventDefault();
+    const value = e.target.chip.value.trim();
+    if (value) addChip(value);
+  };
+  text.oninput = () => {
+    clearTimeout(textTimer);
+    textTimer = setTimeout(() => store.setInterests(student.id, { ...store.interestsFor(student.id), text: text.value }, { quiet: true }), 400);
+  };
+  text.onblur = () => {
+    if (textTimer) save({}, { quiet: true });
+  };
+  return card;
 }
 
 // ---- Find the level ----

@@ -3,9 +3,10 @@ import { el, esc, refreshIcons, toast, openModal } from '../ui.js';
 import { aiLesson, aiActivityDetail } from '../ai.js';
 import { openPrintables } from './printables.js';
 import { gateAi, generateAnotherButton, regenerateInto, showGenerated } from '../ai-status.js';
+import { completionFooter } from './completion.js';
 
 // ---- Full lesson plan modal ----
-export async function openLesson(topic) {
+export async function openLesson(topic, { navigate = null } = {}) {
   const body = el(`<div class="p-0">
     <div class="sticky top-0 bg-paper-card border-b border-paper-line px-5 py-4 flex items-start gap-3 z-10">
       <span class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style="background:${subjectMeta(topic.subject).color}18"><i data-lucide="notebook-text" class="w-5 h-5" style="color:${subjectMeta(topic.subject).color}"></i></span>
@@ -31,15 +32,15 @@ export async function openLesson(topic) {
   const generated = {
     key: 'topic:' + topic.id,
     generate: () => aiLesson(topic),
-    render: (lesson) => renderLesson(lesson, topic, regen),
+    render: (lesson) => renderLesson(lesson, topic, regen, { navigate, onClose: () => m.close() }),
     loading: loadingBlock('Writing a fresh version\u2026', ''),
     onShow: (lesson) => { currentLesson = lesson; },
   };
   const regen = () => regenerateInto(stage, generated);
-  await showGenerated(stage, { ...generated, retry: () => { m.close(); openLesson(topic); } });
+  await showGenerated(stage, { ...generated, retry: () => { m.close(); openLesson(topic, { navigate }); } });
 }
 
-function renderLesson(L, topic, onRegen) {
+function renderLesson(L, topic, onRegen, { navigate = null, onClose = null } = {}) {
   const wrap = el(`<div class="space-y-5 fade-up"></div>`);
 
   // meta row
@@ -124,6 +125,9 @@ function renderLesson(L, topic, onRegen) {
     b.onclick = () => openPrintables(topic);
     return gateAi(b, { capability: 'printables', cachedKey: 'print:' + topic.id, fallback: el('<span class="hidden"></span>') });
   })());
+
+  // Completion loop: mark how it went and move to the next stop
+  wrap.appendChild(completionFooter({ topic, navigate, onBeforeOpen: onClose }));
 
   // footer actions
   const footer = el(`<div class="flex items-center justify-between gap-2 pt-2 border-t border-paper-line">

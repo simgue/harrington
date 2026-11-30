@@ -1,5 +1,5 @@
 // First run: the add-a-learner form, the welcome tour and the guide.
-import { test, expect, modal, closeModal, expectToast } from './fixtures.mjs';
+import { test, expect, modal, closeModal, expectToast, openGuideButton } from './fixtures.mjs';
 import { FIXED_YEAR } from './support/env.mjs';
 
 test.describe('first run', () => {
@@ -80,7 +80,7 @@ test.describe('first run', () => {
 
 test('Guide modal, tour replay and the printable guide', async ({ page, gotoApp, shot, context }) => {
   await gotoApp({ seed: { learners: ['rowan'] } });
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Guide' }).click();
+  await openGuideButton(page).click();
   const guide = modal(page);
   await expect(guide.getByRole('heading', { name: 'How Harrington works' })).toBeVisible();
   await expect(guide.getByText('What works today, and what needs an AI provider')).toBeVisible();

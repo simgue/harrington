@@ -145,7 +145,8 @@ test('dismissing the recorder mid-take asks first and stops the microphone', asy
   });
   const trackStates = () => page.evaluate(() => window.__e2eStreams.flatMap((s) => s.getTracks().map((t) => t.readyState)));
   await gotoApp({ seed: {} });
-  await page.getByRole('button', { name: 'Record what happened' }).click();
+  await page.locator('header.meadow-hero').getByRole('button', { name: 'Quick log' }).click();
+  await modal(page).getByRole('button', { name: /Voice note/ }).click();
   await modal(page).getByRole('button', { name: 'Start recording' }).click();
   await expect(modal(page).getByText('Recording…')).toBeVisible();
   expect(await trackStates()).toContain('live');

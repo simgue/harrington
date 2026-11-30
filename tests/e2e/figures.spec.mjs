@@ -2,7 +2,7 @@
 // figure on the topic page and in the child view. The phone checks are in
 // mobile.spec.mjs.
 import { readFileSync, readdirSync } from 'node:fs';
-import { test, expect, modal, childView } from './fixtures.mjs';
+import { test, expect, modal, childView, childViewButton } from './fixtures.mjs';
 import { figureIdOf, figureMeta } from '../../src/js/figures/contract.js';
 import { URLS } from './support/env.mjs';
 
@@ -197,7 +197,7 @@ test('topic page: a topic without a figure has no "See how it works" section', a
 
 test('child view: the topic card shows the figure and it can be pressed', async ({ page, api, gotoApp, shot, errors }) => {
   await gotoApp({ seed: {} });
-  await page.getByRole('button', { name: "Rowan Example's view" }).click();
+  await childViewButton(page, 'Rowan Example').click();
   await expect(childView(page)).toBeVisible();
   // The child view's picks depend on the day; open the card for the cart
   // topic the same way its buttons do.

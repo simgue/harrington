@@ -237,8 +237,23 @@ export async function closeModal(page) {
   await expect(page.locator('#modal-root > div')).toHaveCount(0);
 }
 
+const NAV_ALIASES = { Dashboard: 'Today', Map: 'Path', Records: 'Projects' };
 export function nav(page, label) {
-  return page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: label, exact: true }).first();
+  const mapped = NAV_ALIASES[label] || label;
+  return page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: mapped, exact: true }).first();
+}
+
+export async function openHubTool(page, tool) {
+  await page.locator('nav[aria-label="Main"] button[data-nav="learner"]').first().click();
+  await page.getByRole('region', { name: 'Learner and family tools' }).getByRole('button', { name: new RegExp(tool, 'i') }).click();
+}
+
+export function openGuideButton(page) {
+  return page.getByRole('button', { name: 'Open the guide' }).first();
+}
+
+export function childViewButton(page, name = 'Rowan Example') {
+  return page.getByRole('button', { name: new RegExp(`Hand to ${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\(Child View\\)`) });
 }
 
 export async function expectToast(page, text) {

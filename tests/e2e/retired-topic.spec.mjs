@@ -2,7 +2,7 @@
 // ("Estimating answers (age 7+)"). A family that worked on it keeps every
 // entry; the app leaves it out of counts and choices, Records lists it as an
 // archived topic, and its old topic link explains what happened.
-import { test, expect, nav, setTopicStatus } from './fixtures.mjs';
+import { test, expect, nav, setTopicStatus, openHubTool } from './fixtures.mjs';
 import { LEARNERS, TOPICS } from './support/family.mjs';
 import { FIXED_NOW, TODAY_KEY } from './support/env.mjs';
 
@@ -26,13 +26,9 @@ const seed = {
 
 test('a retired topic is kept, left out of counts, archived in Records and explained on its old page', async ({ page, api, gotoApp, shot, errors }) => {
   await gotoApp({ seed });
-  // Counted: only the current topic.
-  await expect(page.getByText('October 7 · age 6 · 1 of 1,845 topics mastered')).toBeVisible();
-  // Nothing due from the retired topic's recall card or practice question: the
-  // dashboard writes "Active recall · 1 due" / "Spaced practice · 1 due" when
-  // something is, so the bare titles only show with nothing due.
-  await expect(page.getByText('Active recall', { exact: true })).toBeVisible();
-  await expect(page.getByText('Spaced practice', { exact: true })).toBeVisible();
+  // Counted: only the current topic (1 mastered, never counting the retired one).
+  await expect(page.getByText(/1 of \d+ Maths/)).toBeVisible();
+  // Nothing due from the retired topic's recall card or practice question.
   await expect(page.getByText(/^(Active recall|Spaced practice) · \d+ due$/)).toHaveCount(0);
 
   await nav(page, 'Records').click();
@@ -56,7 +52,7 @@ test('a retired topic is kept, left out of counts, archived in Records and expla
   await expect(page.getByRole('heading', { name: 'Records' })).toBeVisible();
 
   // The calendar opens without the retired extra and without dropping it.
-  await nav(page, 'Calendar').click();
+  await openHubTool(page, 'Schedule');
   await expect(page.getByRole('heading', { name: 'Daily Calendar' })).toBeVisible();
   await expect(page.getByText(`Extra practice · ${NAME}`)).toHaveCount(0);
 

@@ -17,8 +17,8 @@ const COUNTING = encodeURIComponent('Counting & Cardinality');
 // insights, settings, find, levelset, figure, coverage, learner, onboard); graph, topic, find, levelset, figure, coverage and learner take parameters, so their variants
 // are listed too, and an unknown route falls back to the dashboard.
 const ROUTES = [
-  ['dashboard', '', "Rowan Example's Wednesday"],
-  ['unknown route', 'no-such-route', "Rowan Example's Wednesday"],
+  ['dashboard', '', "Good morning — Rowan Example's Wednesday"],
+  ['unknown route', 'no-such-route', "Good morning — Rowan Example's Wednesday"],
   ['calendar', 'calendar', 'Daily Calendar'],
   ['graph: world map', 'graph', 'Curriculum realms'],
   // A realm opens the skill tree of the domain that suits the learner's age.
@@ -52,9 +52,8 @@ test('every registered route has a case', () => {
   expect(registered.filter((name) => !covered.has(name))).toEqual([]);
 });
 
-// The view's own content: the shell has no <main>, so it is the element after
-// the "Self-hosted preview" banner (finding F20).
-const viewContent = (page) => page.getByText('Self-hosted preview', { exact: false }).locator('xpath=following-sibling::*[1]');
+// Semantic <main> wraps every routed view in shell.js.
+const viewContent = (page) => page.locator('main').first();
 
 async function expectRendered(page, region, heading, text) {
   await expect(region).toBeVisible();

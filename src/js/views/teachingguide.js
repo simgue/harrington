@@ -7,6 +7,7 @@ import {
   GUIDE_ATTRIBUTION, GUIDE_GLOSS, LICENSE_HREF, MARBLE_HREF, hasTeachingGuide, loadTeachingGuide,
 } from '../teaching.js';
 import { printTeachingGuide } from './guideprint.js';
+import { completionFooter } from './completion.js';
 
 const list = (items) => `<ul class="space-y-1.5">${items.map(x => `<li class="flex gap-2 text-sm text-ink-soft leading-relaxed"><span class="w-1.5 h-1.5 rounded-full bg-brand/60 shrink-0 mt-2"></span><span class="min-w-0">${esc(x)}</span></li>`).join('')}</ul>`;
 const label = (icon, text) => `<p class="text-xs font-600 uppercase tracking-wide text-ink-faint mb-1.5 flex items-center gap-1.5"><i data-lucide="${icon}" class="w-3.5 h-3.5"></i>${esc(text)}</p>`;
@@ -140,9 +141,14 @@ export function openTeachingGuide(topic, { navigate = null } = {}) {
       btn.onclick = () => printTeachingGuide(topic, guide, { topicName: nameOf });
       body.querySelector('.print-slot').replaceWith(btn);
     }
-    stage.replaceChildren(guide
-      ? renderGuide(guide, navigate ? { onTopic: id => { m.close(); navigate('topic', { id }); } } : {})
-      : el(`<p class="text-sm text-ink-soft">There is no teaching guide for this topic.</p>`));
+    if (guide) {
+      const wrap = el(`<div class="space-y-4"></div>`);
+      wrap.appendChild(renderGuide(guide, navigate ? { onTopic: id => { m.close(); navigate('topic', { id }); } } : {}));
+      wrap.appendChild(completionFooter({ topic, navigate, onBeforeOpen: () => m.close() }));
+      stage.replaceChildren(wrap);
+    } else {
+      stage.replaceChildren(el(`<p class="text-sm text-ink-soft">There is no teaching guide for this topic.</p>`));
+    }
     refreshIcons();
   }).catch(() => {
     stage.replaceChildren(el(`<p class="text-sm text-ink-soft">The teaching guide couldn’t be loaded. Check that the Harrington server is running and online for its first download, then open it again.</p>`));

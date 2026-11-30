@@ -1,7 +1,7 @@
 // A hostile family file (PR #32 review, item 1). Each payload is refused at
 // import with its reason, and the views escape it even when a document
 // carrying all of them reaches the browser without those checks.
-import { test, expect, modal, expectToast, nav, closeModal } from './fixtures.mjs';
+import { test, expect, modal, expectToast, nav, closeModal, openHubTool } from './fixtures.mjs';
 import { LEARNERS, TOPICS, familyState } from './support/family.mjs';
 import { HOSTILE_CHANGES, PAYLOAD, everyRenderPayload, hostileFamily } from './support/hostile-family.mjs';
 
@@ -45,7 +45,7 @@ test('every view escapes a hostile document that reaches the browser', async ({ 
   await gotoApp({ seed: {} });
 
   await expect(page.getByRole('heading', { name: `${LEARNERS.rowan.name}'s Wednesday` })).toBeVisible();
-  await expect(page.getByText(/total XP/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Today's \d+ Stop/ })).toBeVisible();
 
   await nav(page, 'Records').click();
   await expect(page.getByText('Six stars')).toBeVisible();
@@ -57,7 +57,7 @@ test('every view escapes a hostile document that reaches the browser', async ({ 
   await expect(page.getByRole('heading', { level: 1, name: TOPICS.oneToOne.name })).toBeVisible();
   await expect(page.getByText(/Passed the topic test with <img/)).toBeVisible();
 
-  await nav(page, 'Insights').click();
+  await openHubTool(page, 'Insights');
   await expect(page.getByRole('heading', { name: 'Teacher Insights' })).toBeVisible();
 
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
