@@ -258,7 +258,7 @@ test('firebaseChat redacts learner names and strips stored parent notes unless o
   };
   const aiDoc = {
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.8-flash',
     apiKey: 'secret-gemini-key',
     capabilities: ['lesson', 'analysis', 'review'],
     updatedAt: 1763790000000,

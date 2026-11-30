@@ -46,6 +46,7 @@ let state = {
   requests: {},       // studentId -> [ {id, text, createdAt, topicId|null} ]  (topic finder log, newest first)
   levelset: {},       // studentId -> { lanes: { literacy|numeracy: session }, observe: [topicId] }  (level-set workbook)
   reading: {},        // studentId -> { graphemes, clusters, tricky, custom, prefs, library }  (decodable books, phonics/reading.js)
+  projects: {},       // studentId -> [ { id, title, summary, subject, status, targetTopicId, topicIds, steps, createdAt, updatedAt } ]
   graphView: 'atlas', // 'atlas' (visual map) | 'list' (card drill-down)
   settings: {},       // family-wide: { parentPinHash, parentPinSalt, calendar: { homeDays:[0-6], breaks:[{start, end, label}] } }
 };
@@ -304,6 +305,7 @@ const OTHER_KEY_LABELS = {
   requests: 'topic finder requests',
   levelset: 'level-set workbook',
   reading: 'reading sounds and books',
+  projects: 'projects',
 };
 
 export function diffDocuments(base, local) {
@@ -1775,6 +1777,121 @@ export function calendarSettings() {
 export function setCalendarSettings(calendar) {
   state.settings = { ...state.settings, calendar: normalizeCalendar(calendar) };
   persist(); emit();
+}
+
+// ---- Multi-day projects (HAR-72) ----
+const PROJECT_STATUS_ORDER = { active: 0, paused: 1, done: 2 };
+function normalizeSteps(steps) {
+  const list = Array.isArray(steps) ? steps : [];
+  return list
+    .map((s, i) => {
+      if (typeof s === 'string') {
+        const t = s.trim().slice(0, 400);
+        return t ? { id: `st_${Date.now().toString(36)}_${i}_${Math.random().toString(36).slice(2, 5)}`, text: t, done: false } : null;
+      }
+      if (!isObject(s)) return null;
+      const t = typeof s.text === 'string' ? s.text.trim().slice(0, 400) : '';
+      if (!t) return null;
+      return {
+        id: typeof s.id === 'string' && s.id ? s.id.slice(0, 64) : `st_${Date.now().toString(36)}_${i}_${Math.random().toString(36).slice(2, 5)}`,
+        text: t,
+        done: !!s.done,
+        ...(typeof s.topicId === 'string' && s.topicId ? { topicId: s.topicId.slice(0, 64) } : {}),
+      };
+    })
+    .filter(Boolean)
+    .slice(0, 20);
+}
+
+export function projectsFor(studentId) {
+  const list = Array.isArray(state.projects[studentId]) ? state.projects[studentId] : [];
+  return [...list].sort((a, b) => {
+    const sa = PROJECT_STATUS_ORDER[a.status || 'active'] ?? 0;
+    const sb = PROJECT_STATUS_ORDER[b.status || 'active'] ?? 0;
+    if (sa !== sb) return sa - sb;
+    return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0);
+  });
+}
+
+export function addProject(studentId, data = {}) {
+  if (!studentId) return null;
+  const title = typeof data.title === 'string' ? data.title.trim().slice(0, 200) : '';
+  if (!title) return null;
+  const now = Date.now();
+  const topicIds = [...new Set((Array.isArray(data.topicIds) ? data.topicIds : [])
+    .filter(x => typeof x === 'string' && x.trim())
+    .map(x => x.trim().slice(0, 64)))].slice(0, 20);
+  const project = {
+    id: 'prj_' + now.toString(36) + Math.random().toString(36).slice(2, 6),
+    title,
+    summary: typeof data.summary === 'string' ? data.summary.trim().slice(0, 1000) : '',
+    subject: typeof data.subject === 'string' ? data.subject.trim().slice(0, 80) : '',
+    status: ['active', 'paused', 'done'].includes(data.status) ? data.status : 'active',
+    ...(typeof data.targetTopicId === 'string' && data.targetTopicId ? { targetTopicId: data.targetTopicId.slice(0, 64) } : {}),
+    topicIds,
+    steps: normalizeSteps(data.steps),
+    createdAt: now,
+    updatedAt: now,
+  };
+  const list = Array.isArray(state.projects[studentId]) ? state.projects[studentId] : [];
+  state.projects[studentId] = [project, ...list].slice(0, 40);
+  markActivity(studentId);
+  persist();
+  emit();
+  return project;
+}
+
+export function updateProject(studentId, projectId, patch = {}) {
+  const list = state.projects[studentId];
+  if (!Array.isArray(list)) return null;
+  const idx = list.findIndex(p => p && p.id === projectId);
+  if (idx === -1) return null;
+  const cur = list[idx];
+  const next = { ...cur, updatedAt: Date.now() };
+  if (typeof patch.title === 'string' && patch.title.trim()) next.title = patch.title.trim().slice(0, 200);
+  if (typeof patch.summary === 'string') next.summary = patch.summary.trim().slice(0, 1000);
+  if (typeof patch.subject === 'string') next.subject = patch.subject.trim().slice(0, 80);
+  if (['active', 'paused', 'done'].includes(patch.status)) next.status = patch.status;
+  if (Array.isArray(patch.topicIds)) {
+    next.topicIds = [...new Set(patch.topicIds.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, 64)))].slice(0, 20);
+  }
+  if (Array.isArray(patch.steps)) next.steps = normalizeSteps(patch.steps);
+  list[idx] = next;
+  persist();
+  emit();
+  return next;
+}
+
+export function toggleProjectStep(studentId, projectId, stepId) {
+  const list = state.projects[studentId];
+  if (!Array.isArray(list)) return null;
+  const idx = list.findIndex(p => p && p.id === projectId);
+  if (idx === -1) return null;
+  const cur = list[idx];
+  const steps = (cur.steps || []).map(s => (s.id === stepId ? { ...s, done: !s.done } : s));
+  const allDone = steps.length > 0 && steps.every(s => s.done);
+  const next = {
+    ...cur,
+    steps,
+    status: allDone ? 'done' : cur.status === 'done' ? 'active' : cur.status,
+    updatedAt: Date.now(),
+  };
+  list[idx] = next;
+  markActivity(studentId);
+  persist();
+  emit();
+  return next;
+}
+
+export function removeProject(studentId, projectId) {
+  const list = state.projects[studentId];
+  if (!Array.isArray(list)) return false;
+  const next = list.filter(p => p && p.id !== projectId);
+  if (next.length === list.length) return false;
+  state.projects[studentId] = next;
+  persist();
+  emit();
+  return true;
 }
 
 // ---- Lesson cache (shared by this family) ----

@@ -20,6 +20,7 @@ import { renderFigure } from './views/howitworks.js';
 import { renderLevelset } from './views/levelset.js';
 import { renderCoverage } from './views/coverage.js';
 import { renderLearner } from './views/learner.js';
+import { renderProjects } from './views/projects.js';
 
 const app = document.getElementById('app');
 
@@ -114,6 +115,7 @@ function render() {
     levelset: renderLevelset,
     coverage: renderCoverage,
     learner: renderLearner,
+    projects: renderProjects,
     onboard: renderOnboard,
   };
   const viewFn = views[route.name] || renderDashboard;

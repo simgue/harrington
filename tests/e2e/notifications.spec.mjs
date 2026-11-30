@@ -3,7 +3,7 @@
 // open daily picks after 15:00 on a home day, and a learner with no evidence
 // for a week. The e2e server's backup folder is empty, so "No backup recorded"
 // shows for every seeded family.
-import { test, expect, modal, closeModal } from './fixtures.mjs';
+import { test, expect, modal, closeModal, openGuideButton } from './fixtures.mjs';
 import { FIXED_NOW } from './support/env.mjs';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -129,7 +129,7 @@ test('a learner with no record for a week shows "No evidence this week"', async 
 
 test('guide modal from the sidebar and tour replay', async ({ page, gotoApp, shot }) => {
   await gotoApp({ seed: {} });
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Guide' }).click();
+  await openGuideButton(page).click();
   const guide = modal(page);
   await expect(guide.getByRole('heading', { name: 'How Harrington works' })).toBeVisible();
   const list = guide.locator('#list > div');

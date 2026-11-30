@@ -120,7 +120,7 @@ test('counts in the views agree with their number ("1 topic", never "1 topics")'
       "${formatCount(stats.mastered)} of ${countLabel(stats.total, 'topic')} marked mastered (${stats.pct}%).",
       "${formatCount(graded.earned)} of ${countLabel(graded.total, 'point')}",
     ],
-    'src/js/views/dashboard.js': ["${formatCount(stats.totalMastered)} of ${countLabel(stats.total, 'topic')} mastered"],
+    'src/js/views/dashboard.js': ["${countLabel(plan.stops.length, 'stop')} prepared."],
     'src/js/alerts.js': [
       "The last record was ${countLabel(Math.floor((now - last) / DAY_MS), 'day')} ago.",
       "Backup older than ${countLabel(BACKUP_DAYS, 'day')}",

@@ -27,6 +27,7 @@ import { gateAi } from '../ai-status.js';
 import { openRecordForm } from './records.js';
 import { GROWTH, growthChip, growthIcon, stageForSkillState, stageForStatus } from '../meadow.js';
 import { countLabel, formatCount } from '../format.js';
+import { stageOf } from '../phonics/reading.js';
 
 // The selected skill lives in the hash (params.skill). The state below only
 // makes it per learner and carries scroll and focus across re-renders.
@@ -61,7 +62,8 @@ export function renderGraph(params, { navigate }) {
   const mode = store.graphView();
   const visual = mode === 'atlas';
   const root = el(`<div class="${visual ? 'max-w-[88rem]' : 'max-w-5xl'} mx-auto px-4 sm:px-6 py-6 sm:py-8 fade-up"></div>`);
-  root.appendChild(viewToggleBar());
+  root.appendChild(pathHeaderBar(params, active, navigate));
+  root.appendChild(subjectPillsBar(params, active, navigate));
 
   if (!visual) {
     if (params.subject && params.domain && params.age) {
@@ -223,21 +225,84 @@ function settledShift(node) {
   return shift;
 }
 
-function viewToggleBar() {
+function pathHeaderBar(params, active, navigate) {
   const mode = store.graphView();
-  const bar = el(`<div class="flex justify-end mb-4"></div>`);
-  const group = el(`<div class="inline-flex rounded-xl border border-paper-line bg-paper-card p-0.5" role="group" aria-label="Curriculum view"></div>`);
+  const year = active ? learnerYear(active) : null;
+  const bar = el(`<div class="meadow-card p-4 sm:p-5 mb-4 flex flex-col lg:flex-row lg:items-center gap-3.5">
+    <div class="min-w-0 lg:min-w-[13rem]">
+      <p class="text-[10.5px] font-700 uppercase tracking-[0.14em] text-brand">${year ? `${esc(yearLabel(year))} · ` : ''}Learning path</p>
+      <p class="font-display text-xl sm:text-2xl font-600 leading-tight truncate">${esc(active ? `${active.name}'s Path` : 'Learning Path')}</p>
+    </div>
+    <form class="path-search flex-1 min-w-0 flex items-center gap-2" role="search">
+      <div class="relative flex-1 min-w-0">
+        <i data-lucide="search" class="w-4 h-4 text-ink-faint absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input name="q" type="search" maxlength="200" placeholder="Find any topic or start a project…" aria-label="Find any topic or start a project" class="w-full h-11 pl-10 pr-4 rounded-full border border-paper-line bg-paper text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand" />
+      </div>
+    </form>
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <div class="inline-flex rounded-full border border-paper-line bg-paper p-1" role="group" aria-label="Curriculum view"></div>
+      ${active ? `<button type="button" id="reading-track" class="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full bg-paper border border-paper-line hover:border-brand/40 text-xs font-600 text-ink transition-colors"><i data-lucide="book-open" class="w-3.5 h-3.5 text-brand"></i>Reading Track</button>` : ''}
+    </div>
+  </div>`);
+
+  bar.querySelector('.path-search').onsubmit = (e) => {
+    e.preventDefault();
+    const q = e.target.q.value.trim();
+    if (q) navigate('find', { q });
+    else navigate('find');
+  };
+
+  const group = bar.querySelector('[role="group"]');
   for (const item of [
     { id: 'atlas', label: 'Visual' },
     { id: 'list', label: 'List' },
   ]) {
     const on = mode === item.id;
-    const btn = el(`<button type="button" class="px-3 py-1.5 rounded-[10px] text-sm font-medium transition-colors ${on ? 'bg-brand text-white' : 'text-ink-soft hover:text-ink'}">${item.label}</button>`);
+    const btn = el(`<button type="button" class="px-3.5 h-8 rounded-full text-xs font-600 transition-colors ${on ? 'bg-brand text-white' : 'text-ink-soft hover:text-ink'}">${esc(item.label)}</button>`);
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     btn.onclick = () => store.setGraphView(item.id);
     group.appendChild(btn);
   }
-  bar.appendChild(group);
+  bar.querySelector('#reading-track')?.addEventListener('click', () => navigate('learner', { id: active.id, sub: 'books' }));
+  return bar;
+}
+
+function subjectPillsBar(params, active, navigate) {
+  const tree = curriculumTree();
+  const mode = store.graphView();
+  const bar = el(`<div class="flex flex-wrap items-center gap-2 mb-5" aria-label="Subjects"></div>`);
+  const reading = active ? store.readingFor(active.id) : null;
+  const readingStage = reading ? stageOf(reading) : 0;
+
+  tree.forEach((node, idx) => {
+    const meta = subjectMeta(node.subject);
+    const stats = active ? topicsMasteryStats(active.id, node.topics) : { mastered: 0, total: node.topics.length };
+    const on = params.subject === node.subject;
+    const shortName = node.subject === 'Mathematics' ? 'Maths'
+      : node.subject === 'Personal & Social Development' ? 'Personal & Social'
+        : node.subject;
+    const pill = el(`<button type="button" class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-xs font-600 border transition-colors ${on ? 'bg-brand text-white border-brand shadow-soft' : 'bg-paper-card text-ink border-paper-line hover:border-brand/40'}">
+      <i data-lucide="${esc(meta.icon)}" class="w-3.5 h-3.5 shrink-0"></i>
+      <span>${esc(shortName)}</span>
+      <span class="px-1.5 py-0.5 rounded-full text-[10.5px] ${on ? 'bg-white/20 text-white' : 'bg-paper text-ink-soft'}">${esc(stats.mastered)}/${esc(stats.total)}</span>
+    </button>`);
+    pill.onclick = () => {
+      if (mode === 'atlas') openRealm(navigate, node, active);
+      else navigate('graph', { subject: node.subject });
+    };
+    bar.appendChild(pill);
+
+    // Place Reading Track pill right after Maths, matching Stitch Screen 4.
+    if (idx === 0 && active) {
+      const rPill = el(`<button type="button" class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-xs font-600 border bg-paper-card text-ink border-paper-line hover:border-brand/40 transition-colors">
+        <i data-lucide="book-a" class="w-3.5 h-3.5 text-brand shrink-0"></i>
+        <span>Reading</span>
+        <span class="px-1.5 py-0.5 rounded-full text-[10.5px] bg-sage-light text-brand-dark">${readingStage > 0 ? `Set ${esc(readingStage)}` : 'Setup'}</span>
+      </button>`);
+      rPill.onclick = () => navigate('learner', { id: active.id, sub: 'books' });
+      bar.appendChild(rPill);
+    }
+  });
   return bar;
 }
 
@@ -876,20 +941,18 @@ function renderSection(params, active, navigate) {
     { label: `Age ${node.age}` },
   ]));
   wrap.appendChild(el(`
-    <div class="mb-5">
-      <p class="text-xs font-medium mb-2 flex flex-wrap gap-1.5">
-        <span class="px-2.5 py-1 rounded-full text-white" style="background:${meta.color}">${esc(node.subject)}</span>
-        <span class="px-2.5 py-1 rounded-full bg-paper-card border border-paper-line text-ink-soft">${esc(node.domain)}</span>
-        <span class="px-2.5 py-1 rounded-full bg-paper-card border border-paper-line text-ink-soft">Age ${esc(node.age)}</span>
-      </p>
-      <h1 class="font-display text-2xl sm:text-3xl font-600">${esc(node.domain)}</h1>
-      <p class="text-ink-soft text-sm mt-1 leading-relaxed">${esc(node.summary || 'Topics in this section, with the prerequisite links that stay inside the band.')}</p>
-      <div class="mt-3">${parentMastery(stats)}</div>
+    <div class="rounded-3xl bg-brand text-white p-5 sm:p-6 mb-5 shadow-soft">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <span class="text-[11px] font-700 uppercase tracking-[0.14em] text-white/80">${esc(node.subject)} · Age ${esc(node.age)} unit</span>
+        <span class="px-3 py-1 rounded-full bg-white/15 text-xs font-600">${esc(stats.mastered)} of ${esc(stats.total)} mastered</span>
+      </div>
+      <h1 class="font-display text-2xl sm:text-3xl font-600 leading-tight">${esc(node.domain)}</h1>
+      <p class="text-white/85 text-sm mt-1.5 leading-relaxed">${esc(node.summary || 'Step through these topics in order, one calm milestone at a time.')}</p>
     </div>`));
 
   if (edges.length) {
-    wrap.appendChild(el(`<div class="rounded-xl bg-brand-light/40 border border-brand/20 p-3.5 mb-5 text-xs text-ink-soft leading-relaxed">
-      <span class="font-600 text-ink">${edges.length} connection${edges.length === 1 ? '' : 's'} inside this section.</span>
+    wrap.appendChild(el(`<div class="rounded-2xl bg-brand-light/50 border border-brand/20 p-3.5 mb-5 text-xs text-ink-soft leading-relaxed">
+      <span class="font-600 text-ink">${esc(edges.length)} connection${edges.length === 1 ? '' : 's'} inside this section.</span>
       Switch to Visual to see the skill tree. Hard links are required before a mastery claim; soft links are helpful.
     </div>`));
   }
@@ -899,22 +962,41 @@ function renderSection(params, active, navigate) {
   // the year below) first; the rest keep their order.
   const year = learnerYear(active);
   const ctx = { year, index: d.standards?.index || null, mastered: (id) => !!active && store.statusOf(active.id, id) === 'mastered' };
-  for (const topic of rankByCurriculum(node.topics, ctx)) {
+  const ranked = rankByCurriculum(node.topics, ctx);
+  ranked.forEach((topic, idx) => {
     const status = active ? store.statusOf(active.id, topic.id) : 'none';
     const linked = year && curriculumBoost(topic, ctx) === 2 ? ` · linked to ${esc(yearLabel(year))}` : '';
-    const listStage = stageForStatus(status, active ? isUnlocked(active.id, topic.id) : false);
+    const unlocked = active ? isUnlocked(active.id, topic.id) : false;
+    const listStage = stageForStatus(status, unlocked);
+    const isMastered = status === 'mastered';
+    const isWorking = status === 'learning' || status === 'practicing';
     const prereqs = (d.prereqsOf.get(topic.id) || []).map((edge) => {
       const other = d.byId.get(edge.id);
       return other ? { ...edge, topic: other } : null;
     }).filter(Boolean);
     const unlockCount = (d.unlocksOf.get(topic.id) || []).length;
-    const row = el(`<button class="w-full text-left bg-paper-card border border-paper-line rounded-2xl p-4 hover:border-brand/40 transition-colors">
-      <span class="flex items-start gap-3">
-        <span class="mt-0.5" title="${GROWTH[listStage].label} · ${MASTERY[status].label}">${growthIcon(listStage, 26)}</span>
+    const badgeCls = isMastered
+      ? 'bg-brand text-white'
+      : isWorking
+        ? 'bg-butter text-ink shadow-soft'
+        : unlocked
+          ? 'bg-sage-light text-brand-dark'
+          : 'bg-paper-deep text-ink-faint';
+    const cardCls = isWorking
+      ? 'bg-butter-light/70 border-butter shadow-soft'
+      : 'bg-paper-card border-paper-line hover:border-brand/40';
+    const row = el(`<button class="w-full text-left border rounded-3xl p-4 transition-colors ${cardCls}">
+      <span class="flex items-start gap-3.5">
+        <span aria-hidden="true" class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 mt-0.5 font-display font-600 text-sm ${badgeCls}" title="${esc(GROWTH[listStage].label)} · ${esc(MASTERY[status].label)}">
+          ${isMastered ? '<i data-lucide="check" class="w-5 h-5"></i>' : isWorking ? '<i data-lucide="sprout" class="w-5 h-5"></i>' : unlocked ? `<span>${esc(idx + 1)}</span>` : '<i data-lucide="lock" class="w-4 h-4"></i>'}
+        </span>
         <span class="min-w-0 flex-1">
-          <span class="block font-600">${esc(topic.name)}</span>
+          <span class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-display font-600 text-base text-ink">${esc(topic.name)}</span>
+            <span aria-hidden="true" class="text-xs font-600 px-2.5 py-0.5 rounded-full ${isMastered ? 'bg-sage-light text-brand-dark' : isWorking ? 'bg-butter text-ink' : 'bg-paper text-ink-faint'}">${esc(MASTERY[status].label)}</span>
+          </span>
           <span class="block text-sm text-ink-soft mt-1 leading-relaxed">${esc(topic.description || '')}</span>
-          <span class="block text-xs text-ink-faint mt-2"><span class="font-600" style="color:${GROWTH[listStage].color}">${GROWTH[listStage].label}</span> · ${MASTERY[status].label} · ages ${esc(topic.ageRangeStart)}–${esc(topic.ageRangeEnd)}${linked}${unlockCount ? ` · unlocks ${unlockCount}` : ''}</span>
+          <span class="block text-xs text-ink-faint mt-2"><span class="font-600" style="color:${esc(GROWTH[listStage].color)}">${esc(GROWTH[listStage].label)}</span> · ${esc(MASTERY[status].label)} · ages ${esc(topic.ageRangeStart)}–${esc(topic.ageRangeEnd)}${linked}${unlockCount ? ` · unlocks ${esc(unlockCount)}` : ''}</span>
           ${prereqLine(prereqs)}
         </span>
         <i data-lucide="chevron-right" class="w-4 h-4 text-ink-faint shrink-0 mt-1"></i>
@@ -922,7 +1004,7 @@ function renderSection(params, active, navigate) {
     </button>`);
     row.onclick = () => navigate('topic', { id: topic.id });
     list.appendChild(row);
-  }
+  });
   wrap.appendChild(list);
   return wrap;
 }

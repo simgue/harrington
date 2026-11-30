@@ -1,5 +1,5 @@
 // The daily calendar: month grid, start date, day panel, done, extras, moves.
-import { test, expect, modal, nav, expectToast, childView } from './fixtures.mjs';
+import { test, expect, modal, nav, expectToast, childView, openHubTool, childViewButton } from './fixtures.mjs';
 import { FIXED_NOW } from './support/env.mjs';
 import { LEARNERS, TOPICS } from './support/family.mjs';
 
@@ -7,7 +7,7 @@ const ROWAN = LEARNERS.rowan.id;
 
 async function openCalendar(page, gotoApp, seed = {}) {
   await gotoApp({ seed });
-  await nav(page, 'Calendar').click();
+  await openHubTool(page, 'Schedule');
   await expect(page.getByRole('heading', { name: 'Daily Calendar' })).toBeVisible();
 }
 
@@ -41,7 +41,7 @@ test('month grid, navigation, start date and the day panel; no refresher before 
   await page.locator('#next').click();
   await page.locator('#next').click();
   await expect(page.getByRole('heading', { name: 'November 2026' })).toBeVisible();
-  await page.getByRole('button', { name: 'Today', exact: true }).click();
+  await page.locator('#today').click();
   await expect(page.getByRole('heading', { name: 'October 2026' })).toBeVisible();
 
   // Weekend days are rest days by default; before the track is outside it.
@@ -236,13 +236,13 @@ test('a break pauses the rhythm: no choices on the dashboard, the next learning 
   const today = page.locator('section[aria-labelledby="today-h"]');
   await expect(today.locator('.rest-stop')).toContainText('Fall break until Friday, October 9');
   await expect(today.locator('.rest-stop')).toContainText('Next learning day: Monday, October 12');
-  await expect(today.getByRole('group', { name: /pick one/ })).toHaveCount(0);
+  await expect(today.locator('article.today-stop')).toHaveCount(0);
   await expect(today).not.toContainText('A gentle review day');
-  await expect(today).toContainText('Record what happened');
+  await expect(page.locator('header.meadow-hero').getByRole('button', { name: 'Quick log' })).toBeVisible();
   await shot('rest-day-dashboard', { full: false });
 
   // Calendar: today is inside the break, was marked done before it, and can be reopened.
-  await nav(page, 'Calendar').click();
+  await openHubTool(page, 'Schedule');
   const panel = dayPanel(page);
   await expect(panel.locator('.rest-notice')).toContainText('Fall break until Friday, October 9');
   await expect(panel.locator('.rest-notice')).toContainText('Next learning day: Monday, October 12');
@@ -266,7 +266,7 @@ test('a break pauses the rhythm: no choices on the dashboard, the next learning 
 
 test('the child view pauses inside a break: no pick-one sections, the next learning day named', { tag: '@mobile' }, async ({ page, gotoApp, errors }) => {
   await gotoApp({ seed: { extra: { settings: { calendar: FALL_BREAK } } } });
-  await page.getByRole('button', { name: "Rowan Example's view" }).click();
+  await childViewButton(page, 'Rowan Example').click();
   const view = childView(page);
   await expect(view).toBeVisible();
   await expect(view.locator('.rest-day')).toHaveText("No choices today: it's a rest day. See you on Monday, October 12!");

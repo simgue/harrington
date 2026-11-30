@@ -33,7 +33,6 @@ function curriculumLinks(t, standards, active) {
     <p class="text-xs font-600 text-ink-soft mb-1.5">Linked to the ${esc(CURRICULUM_NAME)} (version 9)</p>
     <div class="flex flex-wrap gap-1.5"></div>
     <div class="ac-detail hidden mt-2.5 [overflow-wrap:anywhere] rounded-xl bg-paper-card border border-paper-line p-3.5" aria-live="polite"></div>
-    <p class="ac-notice text-[11px] text-ink-faint mt-2 leading-relaxed [overflow-wrap:anywhere]">${esc(ACARA_NOTICE)}</p>
   </section>`);
   const chips = box.querySelector('div');
   const detail = box.querySelector('.ac-detail');
@@ -138,13 +137,24 @@ export function renderTopic(params, { navigate }) {
   }
   root.appendChild(lessonCta);
 
-  // Two column layout
+  // Clean 3-pillar focus bar (Teach & Do · Check & Log · Connections)
+  let topicFocus = 'all';
+  const focusBar = el(`<div class="inline-flex flex-wrap gap-1 p-1 rounded-full bg-paper-deep border border-paper-line/70 mb-5 max-w-full" role="group" aria-label="Topic sections">
+    <button type="button" data-focus="all" aria-pressed="true" class="px-3.5 h-9 rounded-full text-xs font-600 bg-paper-card text-ink shadow-soft transition-colors">All</button>
+    <button type="button" data-focus="teach" aria-pressed="false" class="px-3.5 h-9 rounded-full text-xs font-600 text-ink-soft hover:text-ink transition-colors">Teach &amp; Do</button>
+    <button type="button" data-focus="check" aria-pressed="false" class="px-3.5 h-9 rounded-full text-xs font-600 text-ink-soft hover:text-ink transition-colors">Check &amp; Log</button>
+    <button type="button" data-focus="connect" aria-pressed="false" class="px-3.5 h-9 rounded-full text-xs font-600 text-ink-soft hover:text-ink transition-colors">Connections</button>
+  </div>`);
+  root.appendChild(focusBar);
+
+  // Two column layout with tagged section pillars
   const grid = el(`<div class="grid lg:grid-cols-3 gap-5"></div>`);
   const mainCol = el(`<div class="lg:col-span-2 space-y-5 min-w-0"></div>`);
   const sideCol = el(`<div class="space-y-5 min-w-0"></div>`);
+  const tagPillar = (node, pillar) => { if (node) node.dataset.pillar = pillar; return node; };
 
   // --- Teaching guide: Marble's teaching research, for the topics that have it ---
-  mainCol.appendChild(teachingGuideSection(t, { navigate }));
+  mainCol.appendChild(tagPillar(teachingGuideSection(t, { navigate }), 'teach'));
 
   // --- See how it works (HAR-34): an interactive figure, for the topics that have one ---
   const figure = howItWorksFrame(t);
@@ -152,51 +162,80 @@ export function renderTopic(params, { navigate }) {
     const full = `<button class="full-figure text-sm font-medium text-brand-dark flex items-center gap-1 min-h-[44px]"><i data-lucide="maximize-2" class="w-4 h-4"></i>Full size</button>`;
     const how = section('mouse-pointer-click', 'See how it works', figure, full);
     how.querySelector('.full-figure').onclick = () => navigate('figure', { id: t.id });
-    mainCol.appendChild(how);
+    mainCol.appendChild(tagPillar(how, 'teach'));
   }
 
+  // --- Activities & Games (offline-first, cleanly upfront in Teach & Do) ---
+  mainCol.appendChild(tagPillar(activitiesSection(t), 'teach'));
+
+  // --- AI tools ---
+  mainCol.appendChild(tagPillar(aiSection(t), 'teach'));
+
   // --- Mastery control ---
-  mainCol.appendChild(masterySection(t, active));
+  mainCol.appendChild(tagPillar(masterySection(t, active), 'check'));
 
   // --- Evidence of mastery ---
   if (t.evidence && t.evidence.length) {
-    mainCol.appendChild(section('clipboard-check', 'What mastery looks like', el(`
-      <ul class="space-y-2">${t.evidence.map(e => `<li class="flex gap-2.5 text-sm text-ink-soft"><i data-lucide="check" class="w-4 h-4 text-brand shrink-0 mt-0.5"></i><span>${esc(e)}</span></li>`).join('')}</ul>`)));
+    mainCol.appendChild(tagPillar(section('clipboard-check', 'What mastery looks like', el(`
+      <ul class="space-y-2">${t.evidence.map(e => `<li class="flex gap-2.5 text-sm text-ink-soft"><i data-lucide="check" class="w-4 h-4 text-brand shrink-0 mt-0.5"></i><span>${esc(e)}</span></li>`).join('')}</ul>`)), 'check'));
   }
 
   // --- Assessment prompt ---
   if (t.assessmentPrompt) {
     const prompt = t.assessmentPrompt.replace(/\{\{name\}\}/g, active?.name || 'your child');
-    mainCol.appendChild(section('help-circle', 'Quick check', el(`<p class="text-sm text-ink-soft leading-relaxed italic [overflow-wrap:anywhere]">"${esc(prompt)}"</p>`)));
+    mainCol.appendChild(tagPillar(section('help-circle', 'Quick check', el(`<p class="text-sm text-ink-soft leading-relaxed italic [overflow-wrap:anywhere]">"${esc(prompt)}"</p>`)), 'check'));
   }
 
   // --- Active recall ---
-  mainCol.appendChild(recallSectionCard(t, active));
-
-  // --- AI tools ---
-  mainCol.appendChild(aiSection(t));
-
-  // --- Activities & Games ---
-  mainCol.appendChild(activitiesSection(t));
+  mainCol.appendChild(tagPillar(recallSectionCard(t, active), 'check'));
 
   // --- Records for this topic ---
-  mainCol.appendChild(recordsSection(t, active, navigate));
+  mainCol.appendChild(tagPillar(recordsSection(t, active, navigate), 'check'));
 
   // --- Section mastery check ---
-  sideCol.appendChild(sectionCheckSection(t, active));
+  sideCol.appendChild(tagPillar(sectionCheckSection(t, active), 'check'));
 
   // --- Section recordings ---
-  sideCol.appendChild(sectionRecordingsSection(t, active));
+  sideCol.appendChild(tagPillar(sectionRecordingsSection(t, active), 'check'));
 
   // --- Connections (prereqs + unlocks) ---
-  sideCol.appendChild(connectionsSection(t, active, navigate));
+  sideCol.appendChild(tagPillar(connectionsSection(t, active, navigate), 'connect'));
 
   // --- Reference & videos ---
-  sideCol.appendChild(referenceSection(t));
+  sideCol.appendChild(tagPillar(referenceSection(t), 'connect'));
 
   grid.appendChild(mainCol);
   grid.appendChild(sideCol);
   root.appendChild(grid);
+
+  // Move the required ACARA verbatim copyright notice to a quiet footer so it
+  // stays present whenever chips render without blocking the top of the lesson.
+  if (curriculum) {
+    root.appendChild(el(`<p class="ac-notice text-[11px] text-ink-faint mt-8 pt-4 border-t border-paper-line/70 leading-relaxed [overflow-wrap:anywhere]">${esc(ACARA_NOTICE)}</p>`));
+  }
+
+  focusBar.querySelectorAll('button[data-focus]').forEach((btn) => {
+    btn.onclick = () => {
+      topicFocus = btn.dataset.focus;
+      focusBar.querySelectorAll('button[data-focus]').forEach((b) => {
+        const on = b === btn;
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.classList.toggle('bg-paper-card', on);
+        b.classList.toggle('text-ink', on);
+        b.classList.toggle('shadow-soft', on);
+        b.classList.toggle('text-ink-soft', !on);
+      });
+      grid.querySelectorAll('[data-pillar]').forEach((elNode) => {
+        const show = topicFocus === 'all' || elNode.dataset.pillar === topicFocus;
+        elNode.classList.toggle('hidden', !show);
+      });
+      const sideVisible = [...sideCol.children].some((c) => !c.classList.contains('hidden'));
+      sideCol.classList.toggle('hidden', !sideVisible);
+      mainCol.classList.toggle('lg:col-span-3', !sideVisible);
+      mainCol.classList.toggle('lg:col-span-2', sideVisible);
+    };
+  });
+
   refreshIcons();
   return root;
 }
@@ -366,8 +405,8 @@ function connectionsSection(t, student, navigate) {
     return section('git-branch', 'How this connects', body);
   }
 
-  // Plain-language intro so the flow is obvious.
-  body.appendChild(el(`<p class="text-xs text-ink-soft leading-relaxed mb-3">Learning builds from the bottom up: master what's <span class="font-600" style="color:${esc(meta.color)}">below</span> first, then <span class="font-600 text-ink">this topic</span>, which then opens up what's <span class="font-600" style="color:${esc(meta.color)}">above</span>.</p>`));
+  // Plain-language intro matching the top-to-bottom arrow order below.
+  body.appendChild(el(`<p class="text-xs text-ink-soft leading-relaxed mb-3">Learning builds step by step: master the foundations <span class="font-600" style="color:${esc(meta.color)}">above</span> first, then <span class="font-600 text-ink">this topic</span>, which unlocks what comes <span class="font-600" style="color:${esc(meta.color)}">below</span>.</p>`));
 
   const flow = el(`<div class="relative"></div>`);
 
@@ -460,19 +499,23 @@ function activitiesSection(t) {
       </button>`);
       card.onclick = () => openActivityDetail(t, a, kind);
       if (ai) { g.appendChild(card); return; }
-      // Without a provider the idea itself still helps; only new instructions need AI,
-      // so instructions already in the cache still open.
+      // Without a provider the offline idea stands cleanly on its own (no
+      // repetitive disabled chip on every card); cached instructions still open.
       const idea = el(`<div class="min-w-0 rounded-xl border border-paper-line bg-paper p-3">
         <div class="flex items-center gap-2 mb-1 min-w-0"><i data-lucide="${esc(a.icon)}" class="w-4 h-4 shrink-0 text-brand-dark"></i><p class="font-600 text-sm flex-1 min-w-0 break-words">${esc(a.title)}</p></div>
-        <p class="text-xs text-ink-soft leading-relaxed mb-2">${esc(a.body)}</p>
+        <p class="text-xs text-ink-soft leading-relaxed">${esc(a.body)}</p>
       </div>`);
-      idea.appendChild(aiUnavailableChip('activity'));
       g.appendChild(gateAi(card, { capability: 'activity', cachedKey: activityCacheKey(t, a, kind), fallback: idea }));
     });
     return wrap;
   };
   body.appendChild(mk('Hands-on activities', 'hand', activityIdeas(t), 'activity'));
   body.appendChild(mk('Games to play', 'gamepad-2', gameIdeas(t), 'game'));
+  if (!ai) {
+    const note = el(`<div class="pt-2 border-t border-paper-line flex flex-wrap items-center justify-between gap-2 text-xs text-ink-faint"><span>Ready to play offline. Expanded AI step-by-step cards:</span></div>`);
+    note.appendChild(aiUnavailableChip('activity'));
+    body.appendChild(note);
+  }
   return section('sparkles', 'Activities & games', body);
 }
 

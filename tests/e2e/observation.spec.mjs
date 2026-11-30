@@ -2,7 +2,7 @@
 // parent ticks a topic's evidence items, a full pass masters the topic and,
 // as the last open topic, its section. Records and Insights label it
 // "observed".
-import { test, expect, modal, nav, expectToast } from './fixtures.mjs';
+import { test, expect, modal, nav, expectToast, openHubTool, openJournal } from './fixtures.mjs';
 import { COUNTING_SECTION_OTHERS, LEARNERS, TOPICS } from './support/family.mjs';
 import { FIXED_NOW } from './support/env.mjs';
 
@@ -72,7 +72,7 @@ test('a partial check is kept; a full check masters the topic and passes its sec
   await expect(section(page, 'Section check')).toContainText('Section passed by observation');
 
   // Records: both checks, labelled "observed", with what was seen.
-  await nav(page, 'Records').click();
+  await openJournal(page);
   const cards = page.locator('div.rounded-2xl', { hasText: `Observed: ${ONE.name}` });
   await expect(cards).toHaveCount(2);
   await expect(cards.first().locator('.observed-chip')).toHaveText('observed');
@@ -83,7 +83,7 @@ test('a partial check is kept; a full check masters the topic and passes its sec
   await shot('records-observed');
 
   // Insights: the subject's observation checks, each labelled.
-  await nav(page, 'Insights').click();
+  await openHubTool(page, 'Insights');
   const obs = section(page, 'Observation checks');
   await expect(obs).toContainText('1 topic mastered this way in Mathematics.');
   await expect(obs).toContainText('Section: Counting & Cardinality · Age 5');

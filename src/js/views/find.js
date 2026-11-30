@@ -162,6 +162,22 @@ function pathSection(target, active, navigate) {
   if (path.next) section.appendChild(nextStepCard(path.next.topic, active, navigate));
 
   const actions = el(`<div class="flex flex-wrap gap-2 mt-4"></div>`);
+  const startProject = el(`<button type="button" class="inline-flex items-center gap-1.5 min-h-[44px] lg:min-h-0 px-4 py-2 rounded-full bg-brand hover:bg-brand-dark text-white text-sm font-600 transition-colors"><i data-lucide="folder-kanban" class="w-4 h-4 shrink-0"></i>Start as a Project</button>`);
+  startProject.onclick = () => {
+    const planSteps = path.steps.slice(0, 5).map(s => ({ text: s.topic.name, topicId: s.topic.id, done: false }));
+    const topicIds = [...new Set([target.id, ...path.steps.slice(0, 4).map(s => s.topic.id)])];
+    store.addProject(active.id, {
+      title: target.name,
+      summary: target.description || `Multi-step learning project working towards ${target.name}.`,
+      subject: target.subject,
+      targetTopicId: target.id,
+      topicIds,
+      steps: planSteps.length ? planSteps : [{ text: `Explore ${target.name}`, topicId: target.id, done: false }],
+    });
+    toast(`Started project “${target.name}”`, 'success');
+    navigate('projects');
+  };
+  actions.appendChild(startProject);
   actions.appendChild(linkButton('panel-right', 'Open requested topic', () => navigate('topic', { id: target.id })));
   actions.appendChild(linkButton('map', 'Requested topic on skill tree', () => navigate('graph', graphParamsForTopic(target))));
   section.appendChild(actions);

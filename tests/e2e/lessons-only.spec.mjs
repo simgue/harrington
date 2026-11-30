@@ -44,7 +44,7 @@ test('topic page: the lesson generates, everything else shows "Not switched on y
   await expect(offChips(section(page, 'Topic mastery test'))).toHaveCount(1);
   await expect(offChips(section(page, 'Active recall'))).toHaveCount(1);
   await expect(offChips(section(page, 'AI teaching helper'))).toHaveCount(1);
-  expect(await offChips(section(page, 'Activities & games')).count()).toBeGreaterThanOrEqual(5);
+  await expect(offChips(section(page, 'Activities & games'))).toHaveCount(1);
   await shot('topic-not-switched-on');
 
   // The lesson itself is switched on.

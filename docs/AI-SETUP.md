@@ -241,7 +241,7 @@ endpoint. No code change is needed; Harrington appends `/chat/completions` to
 the base URL.
 
 In the app: Settings > AI provider, choose **Google Gemini** (it fills the base
-URL, suggests `gemini-2.5-flash` and switches on lessons only), paste the key
+URL, suggests `gemini-3.8-flash` and switches on lessons only), paste the key
 from Google AI Studio, Save, then Test connection.
 
 With environment variables instead:
@@ -249,13 +249,13 @@ With environment variables instead:
 ```bash
 # .env (never committed)
 HARRINGTON_AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
-HARRINGTON_AI_MODEL=gemini-2.5-flash
+HARRINGTON_AI_MODEL=gemini-3.8-flash
 HARRINGTON_AI_API_KEY=your-key-from-google-ai-studio
 HARRINGTON_AI_CAPABILITIES=lesson
 ```
 
 - Create the key in [Google AI Studio](https://aistudio.google.com/apikey).
-  Use a current Gemini model id; `gemini-2.5-flash` is an example.
+  Use a current Gemini model id; `gemini-3.8-flash` is an example.
 - Harrington sends the key to Google as an `Authorization: Bearer` header, from
   the server only. The browser never sees it, and `/api/health` never reports it.
 - The key lives only on the server: in `secrets.json` when saved in the app, or

@@ -19,59 +19,55 @@ function meadowLogo(size = 34) {
   </svg>`;
 }
 
-const NAV = [
-  { name: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
-  { name: 'calendar', label: 'Calendar', icon: 'calendar-days' },
-  { name: 'graph', label: 'Map', icon: 'map' },
-  { name: 'records', label: 'Records', icon: 'notebook-pen' },
-  { name: 'insights', label: 'Insights', icon: 'sparkles' },
-];
+function navItems(active) {
+  const firstName = active ? active.name.trim().split(/\s+/)[0] : 'Learner';
+  return [
+    { name: 'dashboard', label: 'Today', icon: 'calendar-check', match: ['dashboard'] },
+    { name: 'graph', label: 'Path', icon: 'route', match: ['graph', 'topic', 'find', 'figure'] },
+    { name: 'projects', label: 'Projects', icon: 'folder-kanban', match: ['projects', 'records', 'coverage'] },
+    {
+      name: 'learner',
+      params: active ? { id: active.id } : {},
+      label: firstName,
+      ariaLabel: active ? `${active.name} and family hub` : 'Learner hub',
+      icon: 'smile',
+      match: ['learner', 'levelset', 'calendar', 'insights', 'settings'],
+    },
+  ];
+}
 
 export function renderShell({ route, navigate, content }) {
-  const state = store.get();
   const active = store.activeStudent();
+  const items = navItems(active);
 
   const wrap = el(`<div class="min-h-screen flex flex-col lg:flex-row"></div>`);
 
   // Sidebar (desktop)
   const side = el(`
-    <aside class="hidden lg:flex lg:flex-col w-60 shrink-0 bg-paper-deep sticky top-0 h-screen">
-      <div class="px-5 pt-6 pb-4 flex items-center gap-2.5">
-        ${meadowLogo(36)}
-        <span class="font-display text-[22px] font-600 flex-1">Harrington</span>
-        <span id="bell-desktop"></span>
+    <aside class="hidden lg:flex lg:flex-col w-64 shrink-0 bg-paper-deep sticky top-0 h-screen">
+      <div class="px-3.5 pt-5 pb-4 flex items-center gap-1.5">
+        ${meadowLogo(30)}
+        <span class="font-display text-[19px] font-600 flex-1 min-w-0 truncate">Harrington</span>
+        <button id="desk-guide" class="w-8 h-8 rounded-lg border border-paper-line bg-paper-card hover:border-brand/40 text-ink-soft hover:text-brand flex items-center justify-center transition-colors shrink-0" title="Guide" aria-label="Open the guide"><i data-lucide="book-open" class="w-4 h-4"></i></button>
+        <span id="bell-desktop" class="shrink-0"></span>
       </div>
       <div class="px-3.5 pb-4" id="student-switch"></div>
       <nav class="px-3.5 flex-1 space-y-1" id="nav-desktop" aria-label="Main"></nav>
       <div class="p-3.5" id="account"></div>
     </aside>`);
 
+  side.querySelector('#desk-guide').onclick = () => openGuide();
   side.querySelector('#bell-desktop').appendChild(notificationBell());
   side.querySelector('#student-switch').appendChild(studentSwitcher(navigate));
 
   const navD = side.querySelector('#nav-desktop');
-  NAV.forEach(item => {
-    const on = route.name === item.name;
-    const a = el(`<button class="w-full flex items-center gap-3 px-4 h-11 rounded-full text-[14.5px] font-medium text-ink hover:bg-paper-card transition-colors ${on ? 'nav-active' : ''}" ${on ? 'aria-current="page"' : ''}>
-      <i data-lucide="${item.icon}" class="w-4.5 h-4.5"></i>${item.label}</button>`);
-    a.onclick = () => navigate(item.name);
+  items.forEach(item => {
+    const on = item.match.includes(route.name);
+    const a = el(`<button data-nav="${esc(item.name)}" class="w-full flex items-center gap-3 px-4 h-11 rounded-full text-[14.5px] font-medium text-ink hover:bg-paper-card transition-colors min-w-0 ${on ? 'nav-active' : ''}" ${on ? 'aria-current="page"' : ''}>
+      <i data-lucide="${esc(item.icon)}" class="w-4.5 h-4.5 shrink-0"></i><span class="truncate">${esc(item.label)}</span></button>`);
+    a.onclick = () => navigate(item.name, item.params || {});
     navD.appendChild(a);
   });
-
-  // Guide (opens a modal, not a route)
-  const guideBtn = el(`<button class="w-full flex items-center gap-3 px-4 h-11 rounded-full text-[14.5px] font-medium text-ink hover:bg-paper-card transition-colors">
-    <i data-lucide="book-open" class="w-4.5 h-4.5"></i>Guide</button>`);
-  guideBtn.onclick = () => openGuide();
-  navD.appendChild(guideBtn);
-  // The active learner's reading setup and books (HAR-45); on a phone it is
-  // "Reading" in the learner selector.
-  if (active) {
-    const on = route.name === 'learner';
-    const readingBtn = el(`<button class="w-full flex items-center gap-3 px-4 h-11 rounded-full text-[14.5px] font-medium text-ink hover:bg-paper-card transition-colors ${on ? 'nav-active' : ''}" ${on ? 'aria-current="page"' : ''}>
-      <i data-lucide="book-a" class="w-4.5 h-4.5"></i>Reading &amp; books</button>`);
-    readingBtn.onclick = () => navigate('learner', { id: active.id });
-    navD.appendChild(readingBtn);
-  }
 
   side.querySelector('#account').appendChild(accountBox());
 
@@ -92,31 +88,34 @@ export function renderShell({ route, navigate, content }) {
   top.querySelector('#mob-bell').appendChild(notificationBell(true));
   top.querySelector('#mob-student').appendChild(studentSwitcher(navigate, true));
 
-  // Bottom nav (mobile)
-  const bottom = el(`<nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-paper-card shadow-[0_-10px_30px_-20px_rgba(94,78,48,0.45)] rounded-t-3xl px-2 pt-2 pb-3 grid grid-cols-5 gap-1" aria-label="Main"></nav>`);
-  NAV.forEach(item => {
-    const on = route.name === item.name;
-    const b = el(`<button class="flex flex-col items-center gap-1 pt-1.5 pb-1 text-[11px] font-medium ${on ? 'text-ink' : 'text-ink-faint'}" ${on ? 'aria-current="page"' : ''}>
-      <span class="w-12 h-8 rounded-full flex items-center justify-center ${on ? 'bg-sage' : ''}"><i data-lucide="${item.icon}" class="w-5 h-5"></i></span>${item.label}</button>`);
-    b.onclick = () => navigate(item.name);
+  // Bottom nav (mobile): same 4 tabs as desktop sidebar
+  const bottom = el(`<nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-paper-card shadow-[0_-10px_30px_-20px_rgba(94,78,48,0.45)] rounded-t-3xl px-2 pt-2 pb-3 grid grid-cols-4 gap-1" aria-label="Main"></nav>`);
+  items.forEach(item => {
+    const on = item.match.includes(route.name);
+    const b = el(`<button data-nav="${esc(item.name)}" class="min-w-0 flex flex-col items-center gap-1 pt-1.5 pb-1 text-[11px] font-medium ${on ? 'text-ink' : 'text-ink-faint'}" ${on ? 'aria-current="page"' : ''}>
+      <span class="w-12 h-8 rounded-full flex items-center justify-center ${on ? 'bg-sage' : ''}"><i data-lucide="${esc(item.icon)}" class="w-5 h-5"></i></span><span class="max-w-full truncate px-1">${esc(item.label)}</span></button>`);
+    b.onclick = () => navigate(item.name, item.params || {});
     bottom.appendChild(b);
   });
 
   const main = el(`<div class="flex-1 min-w-0 flex flex-col"></div>`);
   main.appendChild(top);
-  const scroll = el(`<div class="flex-1 min-w-0 pb-24 lg:pb-0"></div>`);
+  const scroll = el(`<div class="flex-1 min-w-0 flex flex-col pb-24 lg:pb-0"></div>`);
   if (store.isReadOnly()) {
     // One banner: drop one shown above #app before the shell existed.
     document.querySelectorAll('.read-only-banner').forEach(b => b.remove());
     scroll.appendChild(readOnlyBanner());
   }
+  const region = el(`<main class="flex-1 min-w-0"></main>`);
+  region.appendChild(content);
+  scroll.appendChild(region);
   // From /api/health (store.aiAvailable): a provider is configured, not
-  // necessarily reachable, so the banner says "set up", never "connected".
+  // necessarily reachable, so the footer line says "set up", never "connected".
+  // Placed at the foot of the workspace so mobile's first screen stays calm.
   const aiLine = store.aiAvailable() ? 'AI provider set up' : 'No AI provider set up; everything else works';
-  scroll.appendChild(el(`<div class="self-hosted-line bg-butter-light px-4 py-2 text-center text-xs text-[#6b4d0e]">
-    Self-hosted preview · family data stays on this server · ${aiLine}
-  </div>`));
-  scroll.appendChild(content);
+  scroll.appendChild(el(`<footer class="self-hosted-line mt-auto border-t border-paper-line/70 bg-paper-deep/60 px-4 py-2 text-center text-xs text-ink-faint">
+    Self-hosted preview · family data stays on this server · ${esc(aiLine)}
+  </footer>`));
   main.appendChild(scroll);
   main.appendChild(bottom);
 
@@ -126,12 +125,15 @@ export function renderShell({ route, navigate, content }) {
 }
 
 function studentSwitcher(navigate, compact = false) {
-  const state = store.get();
   const active = store.activeStudent();
+  const yr = active ? learnerYear(active) : null;
+  const subLine = active
+    ? `Age ${store.studentAge(active)}${yr ? ` · ${yearLabel(yr)}` : ''}`
+    : 'Add a student';
   const btn = el(`
     <button class="w-full flex items-center gap-2.5 ${compact ? 'p-1 pr-2' : 'p-1.5 pr-3'} rounded-full bg-paper-card shadow-[0_0_0_2px_#f2c14e] hover:shadow-[0_0_0_3px_#f2c14e] transition-shadow" aria-label="Switch learner">
       <span class="${compact ? 'w-8 h-8 text-sm' : 'w-9 h-9 text-base'} rounded-full flex items-center justify-center text-white font-display font-600 shrink-0" style="background:${esc(active?.color || '#6f665a')}">${esc(active ? initials(active.name) : '?')}</span>
-      ${compact ? '' : `<span class="flex-1 text-left min-w-0"><span class="block text-sm font-600 truncate">${esc(active ? active.name : 'No student')}</span><span class="block text-xs text-ink-faint">${active ? 'Age ' + store.studentAge(active) : 'Add a student'}</span></span>`}
+      ${compact ? '' : `<span class="flex-1 text-left min-w-0"><span class="block text-sm font-600 truncate">${esc(active ? active.name : 'No student')}</span><span class="block text-xs text-ink-faint truncate">${esc(subLine)}</span></span>`}
       <i data-lucide="chevrons-up-down" class="w-4 h-4 text-ink-faint shrink-0"></i>
     </button>`);
   btn.onclick = () => openStudentMenu(navigate);
@@ -160,8 +162,10 @@ function openStudentMenu(navigate) {
           <i data-lucide="download" class="w-4 h-4"></i>Export</button>
         <button id="m-import" class="flex items-center justify-center gap-1.5 h-11 rounded-full bg-paper text-sm font-medium text-ink hover:bg-paper-deep transition-colors" title="Import family data">
           <i data-lucide="upload" class="w-4 h-4"></i>Import</button>
-        <button id="m-pin" class="col-span-2 flex items-center justify-center gap-1.5 h-11 rounded-full bg-paper text-sm font-medium text-ink hover:bg-paper-deep transition-colors" title="Set or change child-view PIN">
+        <button id="m-pin" class="flex items-center justify-center gap-1.5 h-11 rounded-full bg-paper text-sm font-medium text-ink hover:bg-paper-deep transition-colors" title="Set or change child-view PIN">
           <i data-lucide="lock" class="w-4 h-4"></i>Child-view PIN</button>
+        <button id="m-ai" class="flex items-center justify-center gap-1.5 h-11 rounded-full bg-paper text-sm font-medium text-ink hover:bg-paper-deep transition-colors" title="Configure AI provider">
+          <i data-lucide="plug-zap" class="w-4 h-4"></i>AI provider</button>
       </div>
     </div>
   </div>`);
@@ -170,11 +174,13 @@ function openStudentMenu(navigate) {
     const age = store.studentAge(s);
     const isActive = s.id === state.activeStudentId;
     const row = el(`<div class="flex flex-wrap lg:flex-nowrap items-center gap-x-3 gap-y-2 p-2 lg:pr-3 rounded-3xl lg:rounded-full ${isActive ? 'bg-brand-light shadow-[0_0_0_2px_#f2c14e]' : 'bg-paper'}">
-      <span class="w-10 h-10 rounded-full flex items-center justify-center text-white font-display text-base font-600" style="background:${esc(s.color)}">${esc(initials(s.name))}</span>
-      <div class="flex-1 min-w-0">
-        <p class="font-600 text-sm truncate">${esc(s.name)}</p>
-        <p class="text-xs text-ink-faint">Age ${age} · born ${bornLabel(s)}${learnerYear(s) ? ` · Australian Curriculum ${esc(yearLabel(learnerYear(s)))}` : ''}</p>
-      </div>
+      <span class="row-pick flex items-center gap-3 flex-1 min-w-0 ${isActive ? '' : 'cursor-pointer'}">
+        <span class="w-10 h-10 rounded-full flex items-center justify-center text-white font-display text-base font-600 shrink-0" style="background:${esc(s.color)}">${esc(initials(s.name))}</span>
+        <span class="flex-1 min-w-0">
+          <span class="block font-600 text-sm truncate">${esc(s.name)}</span>
+          <span class="block text-xs text-ink-faint">Age ${age} · born ${bornLabel(s)}${learnerYear(s) ? ` · Australian Curriculum ${esc(yearLabel(learnerYear(s)))}` : ''}</span>
+        </span>
+      </span>
       ${isActive ? '<span class="text-xs font-medium text-brand-dark px-2 py-0.5 rounded-full bg-brand/10">Active</span>' : '<button class="select h-11 lg:h-auto px-4 lg:px-3 lg:py-1.5 text-xs font-medium text-brand rounded-full bg-paper-card hover:bg-brand-light">Switch</button>'}
       <div class="w-full lg:w-auto grid grid-cols-3 sm:grid-cols-5 gap-1.5 lg:flex lg:items-center lg:gap-3 lg:shrink-0">
         <button class="reading ${rowActionCls} hover:text-brand-dark" title="Reading: sounds, tricky words and books" aria-label="Reading and books for ${esc(s.name)}"><i data-lucide="book-a" class="w-4 h-4 shrink-0"></i>${rowActionLabel('Reading')}</button>
@@ -184,6 +190,9 @@ function openStudentMenu(navigate) {
         <button class="del ${rowActionCls} hover:text-[#a4473a]" title="Remove learner" aria-label="Remove learner ${esc(s.name)}"><i data-lucide="trash-2" class="w-4 h-4 shrink-0"></i>${rowActionLabel('Remove')}</button>
       </div>
     </div>`);
+    if (!isActive) {
+      row.querySelector('.row-pick').addEventListener('click', () => { store.setActiveStudent(s.id); m.close(); toast('Switched to ' + s.name); });
+    }
     row.querySelector('.reading').addEventListener('click', () => {
       m.close();
       if (s.id !== state.activeStudentId) store.setActiveStudent(s.id);
@@ -203,11 +212,12 @@ function openStudentMenu(navigate) {
     list.appendChild(row);
   });
   body.querySelector('#add').onclick = () => { m.close(); openAddStudent(); };
-  // Phones have no sidebar, so Export and Import live here below lg.
+  // Phones have no sidebar, so Export, Import, PIN and AI provider live here below lg.
   body.querySelector('#m-export').onclick = () => { m.close(); openExportDialog(); };
   const phoneImport = body.querySelector('#m-import');
   phoneImport.onclick = () => { m.close(); pickImportFile(); };
   body.querySelector('#m-pin').onclick = () => { m.close(); openParentPinDialog(); };
+  body.querySelector('#m-ai').onclick = () => { m.close(); navigate('settings'); };
   disableImportIfReadOnly(phoneImport);
   const m = openModal(body);
 }

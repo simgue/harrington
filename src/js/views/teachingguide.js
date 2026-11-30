@@ -7,13 +7,14 @@ import {
   GUIDE_ATTRIBUTION, GUIDE_GLOSS, LICENSE_HREF, MARBLE_HREF, hasTeachingGuide, loadTeachingGuide,
 } from '../teaching.js';
 import { printTeachingGuide } from './guideprint.js';
+import { completionFooter } from './completion.js';
 
 const list = (items) => `<ul class="space-y-1.5">${items.map(x => `<li class="flex gap-2 text-sm text-ink-soft leading-relaxed"><span class="w-1.5 h-1.5 rounded-full bg-brand/60 shrink-0 mt-2"></span><span class="min-w-0">${esc(x)}</span></li>`).join('')}</ul>`;
 const label = (icon, text) => `<p class="text-xs font-600 uppercase tracking-wide text-ink-faint mb-1.5 flex items-center gap-1.5"><i data-lucide="${icon}" class="w-3.5 h-3.5"></i>${esc(text)}</p>`;
 const steps = (items) => items.map((s, n) => `<li class="flex gap-2.5 text-sm text-ink-soft leading-relaxed"><span class="w-5 h-5 rounded-full bg-brand-light text-brand-dark text-[11px] font-700 flex items-center justify-center shrink-0 mt-0.5">${esc(n + 1)}</span><span class="min-w-0">${esc(s)}</span></li>`).join('');
 const summaryRow = 'min-h-[44px] flex items-center gap-2 cursor-pointer select-none list-none';
 // The lesson's print button, at 44 px; the word shows from the sm breakpoint.
-const PRINT_BUTTON = `<button type="button" class="guide-print flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] px-1.5 text-sm text-ink-soft hover:text-ink shrink-0" aria-label="Print the teaching guide"><i data-lucide="printer" class="w-4 h-4"></i><span class="hidden sm:inline">Print</span></button>`;
+const PRINT_BUTTON = `<button type="button" class="guide-print flex items-center justify-center gap-1.5 min-h-[45px] min-w-[44px] px-1.5 text-sm text-ink-soft hover:text-ink shrink-0" aria-label="Print the teaching guide"><i data-lucide="printer" class="w-4 h-4"></i><span class="hidden sm:inline">Print</span></button>`;
 // A topic's name, for "Go back to" on paper.
 const nameOf = (id) => getData()?.byId?.get(id)?.name || null;
 const creditLink = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center min-h-[44px] min-w-[44px] px-2 underline underline-offset-2">${esc(text)}</a>`;
@@ -140,9 +141,14 @@ export function openTeachingGuide(topic, { navigate = null } = {}) {
       btn.onclick = () => printTeachingGuide(topic, guide, { topicName: nameOf });
       body.querySelector('.print-slot').replaceWith(btn);
     }
-    stage.replaceChildren(guide
-      ? renderGuide(guide, navigate ? { onTopic: id => { m.close(); navigate('topic', { id }); } } : {})
-      : el(`<p class="text-sm text-ink-soft">There is no teaching guide for this topic.</p>`));
+    if (guide) {
+      const wrap = el(`<div class="space-y-4"></div>`);
+      wrap.appendChild(renderGuide(guide, navigate ? { onTopic: id => { m.close(); navigate('topic', { id }); } } : {}));
+      wrap.appendChild(completionFooter({ topic, navigate, onBeforeOpen: () => m.close() }));
+      stage.replaceChildren(wrap);
+    } else {
+      stage.replaceChildren(el(`<p class="text-sm text-ink-soft">There is no teaching guide for this topic.</p>`));
+    }
     refreshIcons();
   }).catch(() => {
     stage.replaceChildren(el(`<p class="text-sm text-ink-soft">The teaching guide couldn’t be loaded. Check that the Harrington server is running and online for its first download, then open it again.</p>`));

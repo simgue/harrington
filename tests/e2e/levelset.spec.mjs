@@ -3,7 +3,7 @@
 // sheet (one Not yet, one Unsure, the rest Yes), reload mid-sheet to resume,
 // print it, save it (nothing is written), finish the walk, confirm the one
 // placement, and undo it by changing an answer.
-import { test, expect, modal, nav, expectToast } from './fixtures.mjs';
+import { test, expect, modal, nav, expectToast, openJournal } from './fixtures.mjs';
 import { LEARNERS } from './support/family.mjs';
 
 // Console and page errors, except the lesson-cache 404s: without a provider
@@ -137,7 +137,7 @@ test('one workbook sitting: answer, resume, print, save, confirm one placement, 
   expect(notYet).toBeTruthy();
 
   // Records shows the workbook record as an undone placement.
-  await nav(page, 'Records').click();
+  await openJournal(page);
   await expect(page.locator('div.rounded-2xl', { hasText: 'Level-set workbook: marked' }).first()).toContainText('Placement undone');
   expect(errors).toEqual([]);
 });

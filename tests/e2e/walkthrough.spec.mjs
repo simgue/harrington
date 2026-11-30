@@ -4,7 +4,7 @@
 //   docs/e2e/recordings/walkthrough-parent.webm
 //   docs/e2e/recordings/walkthrough-child-view.webm
 // (copied from test-results/ by tests/e2e/collect-recordings.mjs).
-import { test, expect, modal, closeModal, nav, expectToast, dismissCelebration, leaveChildView } from './fixtures.mjs';
+import { test, expect, modal, closeModal, nav, expectToast, dismissCelebration, leaveChildView, openHubTool, openGuideButton, childViewButton, openJournal } from './fixtures.mjs';
 import { FIXED_YEAR } from './support/env.mjs';
 import { TOPICS } from './support/family.mjs';
 import { CHALLENGE_QUESTIONS, MASTERY_QUESTIONS } from './mock-ai-server.mjs';
@@ -61,11 +61,11 @@ test.describe('parent', () => {
     await page.getByRole('button', { name: 'Switch learner' }).first().click();
     await beat(page);
     await modal(page).getByText('Rowan Example', { exact: true }).locator('xpath=ancestor::div[contains(@class,"rounded-full")][1]').getByRole('button', { name: 'Switch' }).click();
-    await expect(page.getByRole('heading', { name: "Rowan Example's Wednesday" })).toBeVisible();
+    await expect(page.getByRole('heading', { name: "Good morning — Rowan Example's Wednesday" })).toBeVisible();
 
-    // 4. Dashboard: pick today's literacy choice, look around.
+    // 4. Today: review stops, swap an option, look around.
     await beat(page);
-    await page.getByRole('group', { name: 'Literacy: pick one' }).locator('button[aria-pressed]').first().click();
+    await page.locator('article.today-stop button.stop-swap').first().click();
     await beat(page);
     await scrollThrough(page, 6);
 
@@ -138,7 +138,7 @@ test.describe('parent', () => {
     await dismissCelebration(page);
 
     // 7. Calendar: mark the day done and add an extra.
-    await nav(page, 'Calendar').click();
+    await openHubTool(page, 'Schedule');
     await expect(page.getByRole('heading', { name: 'Daily Calendar' })).toBeVisible();
     await beat(page, 1200);
     await page.getByRole('button', { name: 'Mark done' }).click();
@@ -152,7 +152,7 @@ test.describe('parent', () => {
     await beat(page, 1200);
 
     // 8. Records: a note and a voice recording.
-    await nav(page, 'Records').click();
+    await openJournal(page);
     await page.getByRole('button', { name: 'New record' }).click();
     await modal(page).locator('#types').getByRole('button', { name: 'Discussion' }).click();
     await modal(page).locator('input[name="title"]').pressSequentially('Talked about sharing', { delay: 30 });
@@ -182,7 +182,7 @@ test.describe('parent', () => {
     await beat(page);
 
     // 9. Insights, notifications, guide.
-    await nav(page, 'Insights').click();
+    await openHubTool(page, 'Insights');
     await beat(page);
     await page.locator('div.rounded-2xl', { has: page.getByRole('heading', { name: 'Progress review' }) }).getByRole('button', { name: 'Generate' }).click();
     await expect(page.locator('.ai-prose')).toBeVisible();
@@ -191,13 +191,13 @@ test.describe('parent', () => {
     await beat(page, 1200);
     await modal(page).getByRole('button', { name: 'Dismiss all' }).click();
     await closeModal(page);
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Guide' }).click();
+    await openGuideButton(page).click();
     await beat(page, 1500);
     await closeModal(page);
 
-    // 10. Back on the dashboard, the day's work shows.
+    // 10. Back on Today, the day's work shows.
     await nav(page, 'Dashboard').click();
-    await expect(page.getByText(/1 of 1,?845 topics mastered/)).toBeVisible();
+    await expect(page.getByText(/1 of \d+ Maths/)).toBeVisible();
     await scrollThrough(page, 6);
     await shot('dashboard-after-a-day', { full: true });
   });
@@ -208,7 +208,7 @@ test('child view walkthrough', async ({ page, gotoApp }) => {
   test.info().annotations.push({ type: 'recording', description: 'walkthrough-child-view' });
   await gotoApp({ seed: { progress: { [ONE.id]: 'mastered', [TOPICS.howMany.id]: 'learning' } } });
   await beat(page);
-  await page.getByRole('button', { name: "Rowan Example's view" }).click();
+  await childViewButton(page, 'Rowan Example').click();
   await expect(page.getByRole('heading', { name: 'Morning, Rowan Example!' })).toBeVisible();
   await beat(page, 1500);
   // A pick opens the child-safe topic card (HAR-15).

@@ -318,6 +318,7 @@ export function openRecorder(studentId, topic = null, section = null, options = 
           subject: section ? section.subject : (topicId ? d.byId.get(topicId)?.subject : null),
           audioPath: path,
           duration,
+          ...(options.projectId ? { projectId: options.projectId } : {}),
           ...coverageFields(coverageTopics, !!fd.get('claimCoverage'), options.source),
         });
         toast('Recording saved', 'success');

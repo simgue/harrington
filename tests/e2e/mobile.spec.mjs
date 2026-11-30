@@ -3,7 +3,7 @@
 import { readdirSync } from 'node:fs';
 import { ENGINE_NOTICE, figureIdOf, figureProblems } from '../../src/js/figures/contract.js';
 import { engineSource } from '../../scripts/build-figures.mjs';
-import { test, expect, modal, closeModal, expectToast, noHorizontalOverflow, childView, leaveChildView } from './fixtures.mjs';
+import { test, expect, modal, closeModal, expectToast, noHorizontalOverflow, childView, leaveChildView, childViewButton } from './fixtures.mjs';
 import { LEARNERS, TOPICS } from './support/family.mjs';
 import { TODAY_KEY } from './support/env.mjs';
 
@@ -19,6 +19,7 @@ const ROUTES = [
   ['levelset', `levelset/${LEARNERS.rowan.id}`],
   ['reading', `learner/${LEARNERS.rowan.id}`],
   ['books', `learner/${LEARNERS.rowan.id}/books`],
+  ['projects', 'projects'],
 ];
 
 for (const [name, hash] of ROUTES) {
@@ -45,7 +46,7 @@ test('no horizontal overflow: list view drill-down', async ({ page, api, gotoApp
 
 test('no horizontal overflow: child view and the quest log', async ({ page, gotoApp, shot }) => {
   await gotoApp({ seed: {} });
-  await page.getByRole('button', { name: "Rowan Example's view" }).click();
+  await childViewButton(page, 'Rowan Example').click();
   await expect(childView(page)).toBeVisible();
   await noHorizontalOverflow(page);
   await shot('child-view', { full: false });
@@ -61,11 +62,11 @@ test('no horizontal overflow: child view and the quest log', async ({ page, goto
 test('bottom navigation, the top-bar guide and the compact learner switcher', async ({ page, gotoApp, shot }) => {
   await gotoApp({ seed: {} });
   const bottom = page.getByRole('navigation', { name: 'Main' });
-  await expect(bottom.getByRole('button')).toHaveCount(5);
-  for (const [label, heading] of [['Calendar', 'Daily Calendar'], ['Map', 'Curriculum realms'], ['Records', 'Records'], ['Insights', 'Teacher Insights'], ['Dashboard', "Rowan Example's Wednesday"]]) {
-    await bottom.getByRole('button', { name: label }).click();
+  await expect(bottom.getByRole('button')).toHaveCount(4);
+  for (const [label, heading] of [['Path', 'Curriculum realms'], ['Projects', 'Projects & Journal'], ['Rowan', 'Rowan Example'], ['Today', "Good morning — Rowan Example's Wednesday"]]) {
+    await bottom.getByRole('button', { name: label, exact: true }).click();
     await expect(page.getByRole('heading', { name: heading, exact: true }).first()).toBeVisible();
-    await expect(bottom.getByRole('button', { name: label })).toHaveAttribute('aria-current', 'page');
+    await expect(bottom.getByRole('button', { name: label, exact: true })).toHaveAttribute('aria-current', 'page');
   }
   await page.getByRole('button', { name: 'Open the guide' }).click();
   await expect(modal(page).getByRole('heading', { name: 'How Harrington works' })).toBeVisible();
@@ -75,6 +76,8 @@ test('bottom navigation, the top-bar guide and the compact learner switcher', as
 
   await page.getByRole('button', { name: 'Switch learner' }).click();
   await expect(modal(page).getByRole('heading', { name: 'Students' })).toBeVisible();
+  // Mobile P0 fix (HAR-71): AI provider settings are reachable on phones.
+  await expect(modal(page).getByRole('button', { name: 'AI provider', exact: true })).toBeVisible();
   await shot('learner-switcher', { full: false });
   await closeModal(page);
 });
@@ -484,8 +487,7 @@ for (const width of [360, 390, 412]) {
         ],
       },
     });
-    const growth = page.locator('section', { has: page.getByRole('heading', { name: 'Recent growth' }) });
-    await expect(growth.getByRole('button').first()).toBeVisible();
+    await expect(page.locator('article.today-stop').first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `dashboard at ${width}px`).toBe(true);
     await noHorizontalOverflow(page);
 
@@ -525,7 +527,7 @@ test('HAR-42: long unbroken 60-char learner name wraps instead of overflowing at
     await noHorizontalOverflow(page);
   }
   await page.goto('/#');
-  await page.getByRole('button', { name: new RegExp(`${longName}'s view`) }).click();
+  await childViewButton(page, longName).click();
   await expect(childView(page)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'long name in child view').toBe(true);
   await noHorizontalOverflow(page);

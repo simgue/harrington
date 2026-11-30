@@ -34,7 +34,7 @@ test('save a provider in the app, test it, see AI switch on, then remove it', as
   // The Gemini preset fills its address and model and switches on lessons only.
   await page.getByRole('button', { name: 'Google Gemini' }).click();
   await expect(page.getByLabel('Base URL')).toHaveValue('https://generativelanguage.googleapis.com/v1beta/openai');
-  await expect(page.getByLabel('Model')).toHaveValue('gemini-2.5-flash');
+  await expect(page.getByLabel('Model')).toHaveValue('gemini-3.8-flash');
   await expect(page.getByLabel('Lessons')).toBeChecked();
   await expect(page.getByLabel('Mastery tests')).not.toBeChecked();
 

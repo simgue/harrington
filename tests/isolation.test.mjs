@@ -115,10 +115,10 @@ test('views and recorder escape learner, record and taxonomy strings with the sh
 
   // Every view under src/js/views/.
   const views = [
-    'bookprint', 'books', 'calendar', 'challenge', 'childtopic', 'coverage',
+    'bookprint', 'books', 'calendar', 'challenge', 'childtopic', 'completion', 'coverage',
     'dashboard', 'find', 'graph', 'guide', 'guideprint', 'howitworks', 'insights',
     'kidmode', 'learner', 'lesson', 'levelset', 'masterytest', 'notifications',
-    'observation', 'placement', 'practice', 'printables', 'recall',
+    'observation', 'placement', 'practice', 'printables', 'projects', 'recall',
     'recordings', 'records', 'settings', 'shell', 'teachingguide', 'topic',
   ];
   for (const name of views) {
@@ -165,10 +165,12 @@ const ESCAPED_MARKUP = {
   },
   'src/js/views/recordings.js': {},
   'src/js/views/dashboard.js': {
-    helpers: [...MEADOW, 'stop'],
-    // Markup built a few lines above from escaped values; `empty` is one of
-    // two constant sentences.
-    allowed: ['stopHtml', "parts.join(' · ')", 'flowers', 'empty'],
+    helpers: [...MEADOW],
+    allowed: ['flowers'],
+  },
+  'src/js/views/completion.js': {},
+  'src/js/views/projects.js': {
+    allowed: ['fieldCls'],
   },
   'src/js/views/topic.js': {
     helpers: MEADOW,

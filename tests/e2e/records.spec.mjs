@@ -1,5 +1,5 @@
 // Records, the voice recorder and the recordings folder.
-import { test, expect, modal, closeModal, nav, expectToast } from './fixtures.mjs';
+import { test, expect, modal, closeModal, nav, expectToast, openJournal } from './fixtures.mjs';
 import { LEARNERS, TOPICS } from './support/family.mjs';
 import { MARKERS } from './mock-ai-server.mjs';
 import { FIXED_NOW } from './support/env.mjs';
@@ -26,8 +26,8 @@ async function newRecord(page, { type, title, note = '', stars = 0, topic = null
 
 test('create one record of each type, filter, rate, link, delete', async ({ page, api, gotoApp, shot, errors }) => {
   await gotoApp({ seed: {} });
-  await nav(page, 'Records').click();
-  await expect(page.getByRole('heading', { name: 'Records' })).toBeVisible();
+  await openJournal(page);
+  await expect(page.getByRole('heading', { name: 'Projects & Journal' })).toBeVisible();
   await expect(page.getByText('No records yet. Capture what you observe as your student learns.')).toBeVisible();
 
   // A record needs a title or a note.
@@ -67,7 +67,7 @@ test('create one record of each type, filter, rate, link, delete', async ({ page
   // Topic link.
   await card(page, 'Lined up toy cars by size').getByRole('button', { name: TOPICS.oneToOne.name }).click();
   await expect(page.getByRole('heading', { level: 1, name: TOPICS.oneToOne.name })).toBeVisible();
-  await nav(page, 'Records').click();
+  await openJournal(page);
 
   // Delete (with confirm).
   page.once('dialog', (d) => { expect(d.message()).toBe('Delete this record?'); d.accept(); });
@@ -86,7 +86,7 @@ test('create one record of each type, filter, rate, link, delete', async ({ page
 
 test('voice recorder: start → stop → review → save with a fake microphone, then play it back', async ({ page, api, gotoApp, shot }) => {
   await gotoApp({ seed: {} });
-  await nav(page, 'Records').click();
+  await openJournal(page);
   await page.getByRole('button', { name: 'Record', exact: true }).click();
   const m = modal(page);
   await expect(m.getByRole('heading', { name: 'Record conversation' })).toBeVisible();
@@ -145,7 +145,8 @@ test('dismissing the recorder mid-take asks first and stops the microphone', asy
   });
   const trackStates = () => page.evaluate(() => window.__e2eStreams.flatMap((s) => s.getTracks().map((t) => t.readyState)));
   await gotoApp({ seed: {} });
-  await page.getByRole('button', { name: 'Record what happened' }).click();
+  await page.locator('header.meadow-hero').getByRole('button', { name: 'Quick log' }).click();
+  await modal(page).getByRole('button', { name: /Voice note/ }).click();
   await modal(page).getByRole('button', { name: 'Start recording' }).click();
   await expect(modal(page).getByText('Recording…')).toBeVisible();
   expect(await trackStates()).toContain('live');
@@ -215,7 +216,7 @@ test.describe('with the mock AI provider', () => {
       },
     });
     await mockAi.clear();
-    await nav(page, 'Records').click();
+    await openJournal(page);
     // A note-only discussion waits for the parent to share the note.
     const discussionCard = card(page, 'Talked about sharing');
     const analyze = discussionCard.getByRole('button', { name: 'Analyse & get advice' });

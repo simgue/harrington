@@ -19,7 +19,8 @@ const nextStep = (page) => page.getByLabel('Next ready step');
 
 test('from the dashboard: a request finds topics, the path and the next step, and is logged', async ({ page, api, gotoApp, shot, errors }) => {
   await gotoApp({ seed: SEED });
-  await page.getByRole('button', { name: 'Find a topic' }).click();
+  await page.locator('header.meadow-hero').getByRole('button', { name: 'Quick log' }).click();
+  await modal(page).getByRole('button', { name: /Find a topic/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Find a topic' })).toBeVisible();
   await expect(page).toHaveURL(/#find$/);
   await expect(page.getByText('No requests yet.')).toBeVisible();

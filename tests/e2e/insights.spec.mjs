@@ -1,7 +1,7 @@
 // Teacher Insights: subject chips, stats, recommended next, final test, review,
 // and adaptive suggestions.
 import { readFileSync } from 'node:fs';
-import { test, expect, modal, nav, expectToast, dismissCelebration } from './fixtures.mjs';
+import { test, expect, modal, nav, expectToast, dismissCelebration, openHubTool } from './fixtures.mjs';
 import { CACHE_DIR } from './support/taxonomy.mjs';
 import { LEARNERS, TOPICS } from './support/family.mjs';
 import { MARKERS, MASTERY_QUESTIONS } from './mock-ai-server.mjs';
@@ -29,7 +29,7 @@ test('subject chips, stats, recommended next and a locked final test', async ({ 
       },
     },
   });
-  await nav(page, 'Insights').click();
+  await openHubTool(page, 'Insights');
   await expect(page.getByRole('heading', { name: 'Teacher Insights' })).toBeVisible();
   for (const subject of ['Mathematics', 'English', 'Science', 'History', 'Personal & Social Development', 'Life Skills', 'Computing', 'Learning to Learn', 'Geography']) {
     await expect(page.getByRole('button', { name: subject, exact: true })).toBeVisible();
@@ -68,7 +68,7 @@ test.describe('with the mock AI provider', () => {
   test('progress review: no learner name reaches the provider, and notes only when the parent opts in (F2, fixed by HAR-19)', async ({ page, gotoApp, mockAi, shot }) => {
     // The note names two learners; both must be replaced before anything leaves.
     await gotoApp({ seed: { progress: { [TOPICS.oneToOne.id]: 'learning' }, records: [{ type: 'observation', title: 'Counted to 12', note: 'Rowan Example skipped 8; Sage Example helped.', topicId: TOPICS.oneToOne.id }] } });
-    await nav(page, 'Insights').click();
+    await openHubTool(page, 'Insights');
     await mockAi.clear();
     const review = page.locator('div.rounded-2xl', { has: page.getByRole('heading', { name: 'Progress review' }) });
     await expect(review).toContainText('Names of learners in this app are replaced with “the child” before this is sent.');
@@ -104,7 +104,7 @@ test.describe('with the mock AI provider', () => {
       id: `t_sec_${i}`, scope: 'section', subject: 'Mathematics', sectionId, pct: 100, passed: true, createdAt: 1_700_000_000_000 + i,
     }));
     await gotoApp({ seed: { extra: { tests: { [ROWAN]: tests } } } });
-    await nav(page, 'Insights').click();
+    await openHubTool(page, 'Insights');
     const finalTest = page.locator('div.rounded-2xl', { has: page.getByRole('heading', { name: 'Final Mathematics mastery test' }) });
     await expect(finalTest).toContainText('The capstone across the whole subject.');
     await finalTest.getByRole('button', { name: 'Start test' }).click();

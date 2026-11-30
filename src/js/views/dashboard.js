@@ -1,29 +1,28 @@
-import { subjectMeta, subjectNames } from '../data.js';
+// Parent Today home (HAR-71): Duolingo-simple Storybook Meadow overview.
+// One calm morning hero, Today's 3 Stops unified trail, year-scoped "Where
+// <Name> is at" bars with 10-min Level Check, and "This week" blooms + latest
+// note. Zero dead AI cards when AI is off; zero 0%-of-1,845 overwhelm.
 import * as store from '../store.js';
-import { el, esc, refreshIcons, fmtDateTime, toast } from '../ui.js';
-import { studentStats, recommendedNext, recentActivity, todaysChoices, pickToday, isUnlocked, allReachableMastered, MASTERY } from '../mastery.js';
+import { el, esc, openModal, refreshIcons, fmtDate } from '../ui.js';
+import { pickToday } from '../mastery.js';
+import { todayPlan, yearProgressSummary } from '../today.js';
 import { openRecordForm } from './records.js';
 import { openRecorder } from '../recorder.js';
-import { keyOf, parseKey, topicsOn, dailyExtras, restInfo, familyCalendar, pauseInfo } from '../scheduler.js';
+import { parseKey, restInfo, familyCalendar } from '../scheduler.js';
 import { openMasteryTest } from './masterytest.js';
 import { openRecordingsLibrary } from './recordings.js';
 import { openDueRecall } from './recall.js';
 import { openDuePractice } from './practice.js';
-import { BADGES } from '../game.js';
-import { meadowScene, petalRing, weekFlower, growthIcon, growthChip, stageForStatus, stageForArea, GROWTH } from '../meadow.js';
+import { meadowScene, weekFlower } from '../meadow.js';
 import { openKidMode } from './kidmode.js';
-import { openPlacement } from './placement.js';
+import { openLesson } from './lesson.js';
+import { openTeachingGuide } from './teachingguide.js';
+import { openCompletion } from './completion.js';
 import { pickKey, invitationEvidenceSummary } from '../daily.js';
 import { countLabel, formatCount } from '../format.js';
-import { GUIDE_ATTRIBUTION, LICENSE_HREF } from '../teaching.js';
-
-// Pastel stop colours for the day's path, cycled per topic.
-const STOPS = [
-  { fill: '#f3b7a8', tint: '#fbe5de', deep: '#a4473a' },
-  { fill: '#bfdcec', tint: '#e3eff6', deep: '#2f6285' },
-  { fill: '#d6caea', tint: '#eee8f6', deep: '#5b4a86' },
-  { fill: '#a9c9a0', tint: '#e4eedf', deep: '#3f6b3b' },
-];
+import { GUIDE_ATTRIBUTION, LICENSE_HREF, hasTeachingGuide } from '../teaching.js';
+import { practiseSheetData } from '../phonics/workbook.js';
+import { printPractiseSheet } from './bookprint.js';
 
 export function renderDashboard(params, { navigate }) {
   const active = store.activeStudent();
@@ -31,41 +30,60 @@ export function renderDashboard(params, { navigate }) {
 
   if (!active) { root.appendChild(el(`<p class="text-ink-soft">Add a student to get started.</p>`)); return root; }
 
-  const age = store.studentAge(active);
-  const stats = studentStats(active.id);
   const name = active.name;
-
-  // Meadow header: greeting over hills, with the day's main actions.
+  const plan = todayPlan(active);
+  const progress = yearProgressSummary(active);
+  const streak = store.activityStreak(active.id);
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const weekday = new Date().toLocaleDateString(undefined, { weekday: 'long' });
-  const dateLabel = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+
+  // Compact hero summary pill: "Foundation · 4 of 18 Maths · Phonics Set 2"
+  const pillParts = [progress.scopeLabel];
+  const mathsRow = progress.rows.find((r) => r.subject === 'Mathematics');
+  const readRow = progress.rows.find((r) => r.kind === 'reading');
+  if (mathsRow) pillParts.push(`${formatCount(mathsRow.mastered)} of ${formatCount(mathsRow.total)} Maths`);
+  if (readRow && readRow.mastered > 0) pillParts.push(`Phonics Set ${readRow.mastered}`);
+  const summaryPill = pillParts.filter(Boolean).join(' · ');
+
+  const heroSub = plan.pause
+    ? 'A calm rest day on the family calendar. Follow an interest or take a breather.'
+    : `A calm, focused rhythm planned for today. ${countLabel(plan.stops.length, 'stop')} prepared.`;
+
+  // ---- Morning Sky Hero ----
   const hero = el(`<header class="meadow-hero mb-5">
     ${meadowScene()}
-    <div class="meadow-hero-body flex flex-col md:flex-row md:items-center md:justify-between gap-4 px-6 sm:px-8 pt-6 pb-16 md:pb-8 md:min-h-[9.5rem]">
+    <div class="meadow-hero-body flex flex-col md:flex-row md:items-center md:justify-between gap-4 px-5 sm:px-8 pt-5 pb-14 md:pb-7 md:min-h-[8.5rem]">
       <div class="min-w-0">
-        <p class="text-sm font-medium text-brand flex items-center gap-1.5"><i data-lucide="sun" class="w-4 h-4 shrink-0"></i>${esc(greet)}</p>
-        <h1 class="font-display text-3xl sm:text-[40px] leading-tight font-600 mt-0.5 [overflow-wrap:anywhere]">${esc(name)}'s ${esc(weekday)}</h1>
-        <p class="text-sm text-ink-soft mt-1">${esc(dateLabel)} · age ${esc(age)} · ${esc(formatCount(stats.totalMastered))} of ${esc(countLabel(stats.total, 'topic'))} mastered</p>
-        <button id="qfind" class="mt-0.5 min-h-11 inline-flex items-center gap-1.5 text-sm font-600 text-brand hover:text-brand-dark"><i data-lucide="search" class="w-4 h-4 shrink-0"></i>Find a topic</button>
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-butter-light text-[#6b4d0e] text-xs font-600">
+            <i data-lucide="flame" class="w-3.5 h-3.5 text-[#a86a2e] shrink-0"></i>
+            <span>${streak > 0 ? `${esc(streak)}-day streak` : 'Ready to bloom'}</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-paper-card/90 text-ink-soft text-xs font-600 max-w-full">
+            <span class="w-2 h-2 rounded-full bg-brand shrink-0"></span>
+            <span class="truncate">${esc(summaryPill)}</span>
+          </span>
+        </div>
+        <h1 class="font-display text-2xl sm:text-[36px] leading-tight font-600 [overflow-wrap:anywhere]">${esc(greet)} — ${esc(name)}'s ${esc(weekday)}</h1>
+        <p class="text-sm text-ink-soft mt-1">${esc(heroSub)}</p>
       </div>
-      <div class="flex flex-wrap gap-2 min-w-0">
-        <button id="qmic" class="flex items-center gap-2.5 h-12 pl-1.5 pr-5 rounded-full bg-brand hover:bg-brand-dark text-paper-card text-sm font-600 transition-colors">
-          <span class="w-9 h-9 rounded-full bg-butter text-ink flex items-center justify-center shrink-0"><i data-lucide="mic" class="w-4.5 h-4.5"></i></span>Record what happened</button>
-        <button id="qrec" class="flex items-center gap-2 h-12 px-4 rounded-full bg-paper-card text-brand text-sm font-600 hover:bg-brand-light transition-colors"><i data-lucide="pencil-line" class="w-4 h-4 shrink-0"></i>Note</button>
-        <button id="qtime" class="flex items-center gap-2 h-12 px-4 rounded-full bg-paper-card text-brand text-sm font-600 hover:bg-brand-light transition-colors"><i data-lucide="map" class="w-4 h-4 shrink-0"></i>Open map</button>
-        <button id="qkid" class="flex items-center gap-2 min-h-12 py-1.5 px-4 max-w-full rounded-full bg-butter text-ink text-sm font-600 hover:bg-butter/80 transition-colors text-left"><i data-lucide="sprout" class="w-4 h-4 shrink-0"></i><span class="min-w-0 [overflow-wrap:anywhere]">${esc(name)}'s view</span></button>
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0 max-w-full">
+        <button id="qkid" class="inline-flex items-center gap-2 min-h-12 py-2 px-5 max-w-full rounded-full bg-butter hover:bg-butter/85 text-ink text-sm font-600 shadow-soft transition-colors text-left">
+          <i data-lucide="sprout" class="w-4.5 h-4.5 shrink-0"></i>
+          <span class="min-w-0 [overflow-wrap:anywhere]">Hand to ${esc(name)} (Child View)</span>
+        </button>
+        <button id="qlog" class="inline-flex items-center gap-1.5 h-12 px-4 rounded-full bg-paper-card hover:bg-brand-light text-ink text-sm font-600 shadow-soft transition-colors">
+          <i data-lucide="plus" class="w-4 h-4 text-brand shrink-0"></i>Quick log
+        </button>
       </div>
     </div>
   </header>`);
-  hero.querySelector('#qtime').onclick = () => navigate('graph');
-  hero.querySelector('#qfind').onclick = () => navigate('find');
-  hero.querySelector('#qmic').onclick = () => openRecorder(active.id);
-  hero.querySelector('#qrec').onclick = () => openRecordForm(active.id);
   hero.querySelector('#qkid').onclick = () => openKidMode();
+  hero.querySelector('#qlog').onclick = () => openQuickLogSheet(active, plan, navigate);
   root.appendChild(hero);
 
-  // Adaptive suggestion nudge
+  // Adaptive suggestion nudge (only when present)
   const pending = store.pendingSuggestions(active.id);
   if (pending.length) {
     const banner = el(`<button class="w-full text-left rounded-3xl bg-butter-light p-4 mb-5 flex items-center gap-3 hover:shadow-soft transition-shadow">
@@ -80,488 +98,400 @@ export function renderDashboard(params, { navigate }) {
     root.appendChild(banner);
   }
 
-  // Main area: today's path (hero) + a quieter side column.
-  const main = el(`<div class="grid lg:grid-cols-[minmax(0,1fr)_20rem] gap-5 mb-5"></div>`);
-  main.appendChild(todayCard(active, navigate));
+  // ---- Main 2-Column Split: Today's 3 Stops (dominant) + Calm Progress & Week ----
+  const main = el(`<div class="grid lg:grid-cols-[minmax(0,1fr)_21rem] gap-5 items-start"></div>`);
 
-  const side = el(`<div class="flex flex-col gap-5 min-w-0"></div>`);
-  side.appendChild(weekCard(active));
-  side.appendChild(overallCard(stats));
-  side.appendChild(interestsCard(active));
-  main.appendChild(side);
+  const leftCol = el(`<div class="space-y-5 min-w-0"></div>`);
+  leftCol.appendChild(todayStopsCard(active, plan, weekday, navigate));
+
+  // Optional Quick Review strip: ONLY shown when real reviews or AI refresher exist.
+  const reviewStrip = quickReviewCard(active, plan);
+  if (reviewStrip) leftCol.appendChild(reviewStrip);
+  main.appendChild(leftCol);
+
+  const rightCol = el(`<div class="flex flex-col gap-5 min-w-0"></div>`);
+  rightCol.appendChild(whereAtCard(active, progress, plan.levelCheckNudge, navigate));
+  rightCol.appendChild(weekCard(active, navigate));
+  main.appendChild(rightCol);
+
   root.appendChild(main);
 
-  // Work on next
-  const nextCard = el(`<section class="meadow-card p-5 sm:p-6 mb-5 min-w-0" aria-labelledby="next-h">
-    <div class="flex items-baseline justify-between gap-3 mb-3">
-      <h2 id="next-h" class="font-display text-xl font-600 flex items-center gap-2"><i data-lucide="footprints" class="w-5 h-5 text-brand"></i>Stepping stones next</h2>
-      <span class="text-xs text-ink-faint">in mastery order</span>
-    </div>
-    <div id="next" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
-  </section>`);
-  const nextWrap = nextCard.querySelector('#next');
-  const nexts = recommendedNext(active.id, 4);
-  if (nexts.length === 0) {
-    const empty = allReachableMastered(active.id)
-      ? 'Everything available is mastered — explore the map to go further.'
-      : 'Nothing is ready to start yet — explore the map to choose a topic.';
-    nextWrap.appendChild(el(`<p class="text-sm text-ink-faint sm:col-span-2 lg:col-span-4">${empty}</p>`));
-  } else {
-    nexts.forEach(n => {
-      const meta = subjectMeta(n.topic.subject);
-      const row = el(`<button class="min-w-0 text-left flex items-start gap-3 p-3.5 rounded-2xl card-hover" style="background:${esc(meta.color)}12">
-        <span class="w-10 h-10 rounded-full bg-paper-card flex items-center justify-center shrink-0">${growthIcon(stageForStatus(n.status, true), 30)}</span>
-        <span class="flex-1 min-w-0">
-          <span class="block text-sm font-600 leading-snug clamp-2">${esc(n.topic.name)}</span>
-          <span class="block text-xs mt-0.5 truncate" style="color:${esc(meta.color)}">${esc(n.topic.subject)} · ${esc(GROWTH[stageForStatus(n.status, true)].label)}</span>
-        </span>
-      </button>`);
-      row.onclick = () => navigate('topic', { id: n.topic.id });
-      nextWrap.appendChild(row);
-    });
-  }
-  root.appendChild(nextCard);
-
-  // Memory: active recall + spaced practice side by side.
-  const memory = el(`<div class="grid md:grid-cols-2 gap-5 mb-5"></div>`);
-  const ai = store.aiAvailable('recall');
-  // Recall cards are written by the AI provider, so without one nothing is reviewable.
-  const dueRecall = ai ? store.recallDueCount(active.id) : 0;
-  const recallEmpty = ai ? 'Practice recall on any topic; reviews show up here when they’re due.'
-    : store.aiSwitchedOff('recall') ? 'Recall cards aren’t switched on yet on this server. Once they are, reviews show up here when they’re due.'
-    : 'Recall cards need a local AI provider. Once one is set up, reviews show up here when they’re due.';
-  const practiceEmpty = store.aiAvailable('test') ? 'Missed test questions come back here on a spaced schedule until they stick.'
-    : store.aiSwitchedOff('test') ? 'Missed mastery-test questions come back here. Mastery tests aren’t switched on yet on this server.'
-    : 'Missed mastery-test questions come back here. Mastery tests need a local AI provider.';
-  const recallCard = el(`<button class="w-full min-w-0 text-left rounded-3xl ${dueRecall ? 'bg-lavender-light' : 'bg-paper-card shadow-soft'} p-5 flex items-center gap-4 card-hover">
-    <span class="w-12 h-12 rounded-full bg-lavender flex items-center justify-center shrink-0"><i data-lucide="brain" class="w-5.5 h-5.5 text-lavender-deep"></i></span>
-    <span class="flex-1 min-w-0">
-      <span class="block font-600">Active recall${dueRecall ? ` · ${esc(dueRecall)} due` : ''}</span>
-      <span class="block text-sm text-ink-soft">${esc(dueRecall ? 'Quick memory review keeps what they’ve learned from fading.' : recallEmpty)}</span>
-    </span>
-    <span class="shrink-0 flex items-center gap-1 text-sm font-600 text-lavender-deep">${dueRecall ? 'Review' : ai ? 'Study' : ''}<i data-lucide="chevron-right" class="w-4 h-4"></i></span>
-  </button>`);
-  recallCard.onclick = () => openDueRecall();
-  if (!ai) { recallCard.disabled = true; recallCard.classList.remove('card-hover'); }
-  memory.appendChild(recallCard);
-
-  // Spaced practice: missed mastery-test questions retried on an expanding schedule
-  const duePractice = store.practiceDueCount(active.id);
-  const practiceLine = duePractice ? `Retry the mastery-test questions ${name} missed, before they fade.` : practiceEmpty;
-  const practiceCard = el(`<button class="w-full min-w-0 text-left rounded-3xl ${duePractice ? 'bg-sky-light' : 'bg-paper-card shadow-soft'} p-5 flex items-center gap-4 card-hover">
-    <span class="w-12 h-12 rounded-full bg-sky flex items-center justify-center shrink-0"><i data-lucide="repeat" class="w-5.5 h-5.5 text-sky-deep"></i></span>
-    <span class="flex-1 min-w-0">
-      <span class="block font-600">Spaced practice${duePractice ? ` · ${esc(duePractice)} due` : ''}</span>
-      <span class="block text-sm text-ink-soft [overflow-wrap:anywhere]">${esc(practiceLine)}</span>
-    </span>
-    <span class="shrink-0 flex items-center gap-1 text-sm font-600 text-sky-deep">${duePractice ? 'Practice' : ''}<i data-lucide="chevron-right" class="w-4 h-4"></i></span>
-  </button>`);
-  practiceCard.onclick = () => openDuePractice();
-  memory.appendChild(practiceCard);
-  root.appendChild(memory);
-
-  // Subject meadow — each with a petal ring
-  root.appendChild(el(`<div class="flex items-baseline justify-between mb-3 mt-1">
-    <h2 class="font-display text-xl font-600 flex items-center gap-2"><i data-lucide="flower-2" class="w-5 h-5 text-rose-deep"></i>Subjects</h2>
-    <span class="text-xs text-ink-faint flex items-center gap-1"><i data-lucide="eye-off" class="w-3.5 h-3.5"></i>Only you can see this</span>
-  </div>`));
-  const grid = el(`<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5"></div>`);
-  subjectNames().forEach(sub => {
-    const meta = subjectMeta(sub);
-    const s = stats.per[sub];
-    const cell = el(`<div class="relative min-w-0"></div>`);
-    const card = el(`<button class="w-full min-w-0 h-full text-left bg-paper-card shadow-soft rounded-3xl p-4 pr-10 card-hover flex items-center gap-3.5">
-      ${petalRing(s.pct, meta.color, { icon: meta.icon })}
-      <span class="flex-1 min-w-0">
-        <span class="block text-sm font-600 truncate">${esc(sub)}</span>
-        <span class="block text-xs text-ink-faint mt-0.5">${esc(s.mastered)}/${esc(s.total)} mastered</span>
-        <span class="block text-xs font-600 mt-0.5" style="color:${esc(meta.color)}">${esc(s.pct)}% complete</span>
-        <span class="block mt-1.5">${growthChip(stageForArea(s.pct, s.mastered + s.inProgress > 0))}</span>
-      </span>
-    </button>`);
-    card.onclick = () => navigate('graph', { subject: sub });
-    const place = el(`<button class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center text-ink-faint hover:text-brand-dark hover:bg-paper" title="Placement: mark earlier ${esc(sub)} topics mastered" aria-label="Placement for ${esc(sub)}"><i data-lucide="list-checks" class="w-4 h-4"></i></button>`);
-    place.onclick = () => openPlacement(active, { subject: sub });
-    cell.appendChild(card);
-    cell.appendChild(place);
-    grid.appendChild(cell);
-  });
-  root.appendChild(grid);
-
-  // Parent-visible level, XP & badges + recordings
-  const extras = el(`<div class="grid lg:grid-cols-2 lg:items-start gap-5 mb-5"></div>`);
-  extras.appendChild(gameCard(active));
-  const recCount = store.recordingsFor(active.id).length;
-  const recFolder = el(`<button class="w-full min-w-0 text-left rounded-3xl bg-rose-light p-5 flex items-center gap-4 card-hover">
-    <span class="w-12 h-12 rounded-full bg-rose flex items-center justify-center shrink-0"><i data-lucide="folder" class="w-5.5 h-5.5 text-rose-deep"></i></span>
-    <span class="flex-1 min-w-0">
-      <span class="block font-600">Recordings folder</span>
-      <span class="block text-sm text-ink-soft">${recCount ? `${esc(countLabel(recCount, 'voice recording'))}, grouped by section or topic` : 'Capture and revisit lesson conversations, organised by section or topic'}</span>
-    </span>
-    <span class="shrink-0 flex items-center gap-1 text-sm font-600 text-rose-deep">Open<i data-lucide="chevron-right" class="w-4 h-4"></i></span>
-  </button>`);
-  recFolder.onclick = () => openRecordingsLibrary();
-  extras.appendChild(recFolder);
-  root.appendChild(extras);
-
-  // Recent activity
-  const recent = recentActivity(active.id, 6);
-  const recentRecords = store.recordsFor(active.id).slice(0, 4);
-  const twoCol = el(`<div class="grid lg:grid-cols-2 gap-5"></div>`);
-
-  const actCard = el(`<section class="meadow-card p-5 sm:p-6 min-w-0">
-    <h2 class="font-display text-lg font-600 flex items-center gap-2 mb-3"><i data-lucide="sprout" class="w-5 h-5 text-brand"></i>Recent growth</h2>
-    <div id="act" class="space-y-1 min-w-0"></div>
-  </section>`);
-  const actWrap = actCard.querySelector('#act');
-  if (recent.length === 0) actWrap.appendChild(el(`<p class="text-sm text-ink-faint">No progress recorded yet. Open the map to begin.</p>`));
-  recent.forEach(a => {
-    const row = el(`<button class="w-[calc(100%+1rem)] min-w-0 text-left flex items-center gap-2.5 py-2 px-2 -mx-2 rounded-xl hover:bg-paper">
-      <span class="flex-1 min-w-0 text-sm truncate">${esc(a.topic.name)}</span>
-      <span class="shrink-0">${growthChip(stageForStatus(a.status, true), MASTERY[a.status].label)}</span>
-    </button>`);
-    row.onclick = () => navigate('topic', { id: a.topic.id });
-    actWrap.appendChild(row);
-  });
-  twoCol.appendChild(actCard);
-
-  const recCard = el(`<section class="meadow-card p-5 sm:p-6 min-w-0">
-    <div class="flex items-center justify-between gap-2 mb-3">
-      <h2 class="font-display text-lg font-600 flex items-center gap-2"><i data-lucide="notebook-pen" class="w-5 h-5 text-brand"></i>Recent evidence</h2>
-      <button id="allrec" class="text-xs font-600 text-brand px-3 py-1.5 rounded-full hover:bg-brand-light shrink-0">All records</button>
-    </div>
-    <div id="rec" class="space-y-2.5 min-w-0"></div>
-  </section>`);
-  recCard.querySelector('#allrec').onclick = () => navigate('records');
-  const recWrap = recCard.querySelector('#rec');
-  if (recentRecords.length === 0) recWrap.appendChild(el(`<p class="text-sm text-ink-faint">No records yet — a voice recording or a quick note both count.</p>`));
-  recentRecords.forEach(r => {
-    recWrap.appendChild(el(`<div class="text-sm rounded-2xl bg-paper p-3 min-w-0">
-      <div class="flex items-center gap-2 text-xs text-ink-faint mb-0.5"><span class="capitalize font-600 text-brand">${esc(r.type)}</span><span>·</span><span>${esc(fmtDateTime(r.createdAt))}</span></div>
-      <p class="text-ink-soft clamp-2 leading-snug break-words [overflow-wrap:anywhere]">${esc(r.title || r.note || '')}</p>
-    </div>`));
-  });
-  twoCol.appendChild(recCard);
-  root.appendChild(twoCol);
-
-  // attribution footer
+  // Subtle attribution footer
   root.appendChild(el(`<p class="text-[11px] text-ink-faint mt-8 text-center leading-relaxed">Curriculum from the Marble Skill Taxonomy (v1) · © Generative Spark, Inc. · licensed under ODbL 1.0 &amp; CC BY-SA 4.0<br>Teaching guides: ${esc(GUIDE_ATTRIBUTION.replace(/^From the /, ''))} · <a href="${esc(LICENSE_HREF)}" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">License</a></p>`));
 
   refreshIcons();
   return root;
 }
 
-// Today's plan, drawn as a winding meadow path with a numbered stop per topic.
-function todayCard(active, navigate) {
-  const todayKey = keyOf(new Date());
-  const topics = topicsOn(active, todayKey);
-  const extras = dailyExtras(active, todayKey);
-
-  const card = el(`<section class="meadow-card p-5 sm:p-6 min-w-0" aria-labelledby="today-h">
-    <div class="flex items-baseline justify-between gap-3 mb-4">
-      <h2 id="today-h" class="font-display text-2xl font-600">Today's path</h2>
-      <button id="cal" class="text-xs font-600 text-brand flex items-center gap-1 px-3 py-1.5 rounded-full hover:bg-brand-light">Open calendar<i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>
-    </div>
-    <div id="body" class="relative pl-14 space-y-4 min-w-0">
-      <svg class="absolute left-0 top-0 h-full w-12" viewBox="0 0 48 400" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M21 8 C44 60 -2 120 21 170 C44 220 -2 290 21 392" fill="none" stroke="#f1e6cc" stroke-width="14" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-        <path d="M21 8 C44 60 -2 120 21 170 C44 220 -2 290 21 392" fill="none" stroke="#d2bc8e" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 10" vector-effect="non-scaling-stroke"/>
-      </svg>
-    </div>
-  </section>`);
-  card.querySelector('#cal').onclick = () => navigate('calendar');
-  const body = card.querySelector('#body');
-  let stopNo = 0;
-
-  const stop = (n, tone, icon) => `<span aria-hidden="true" class="absolute -left-14 top-1.5 w-10 h-10 rounded-full flex items-center justify-center" style="background:${esc(tone.fill)};color:${esc(tone.deep)};box-shadow:0 0 0 4px #fffdf8">
-      <i data-lucide="${esc(icon)}" class="w-4.5 h-4.5"></i>
-      <span class="absolute -right-1 -bottom-1 w-[18px] h-[18px] rounded-full bg-ink text-paper-card text-[10.5px] font-600 flex items-center justify-center">${esc(n)}</span>
-    </span>`;
-
-  // A rest day or break pauses the daily rhythm: no choices, said plainly.
-  const pause = pauseInfo(todayKey, familyCalendar());
-  if (pause) body.appendChild(restStop(pause, stop(++stopNo, STOPS[3], pause.kind === 'break' ? 'tent' : 'sun')));
-
-  // Literacy and numeracy: two options each, the child picks one.
-  const choices = pause ? {} : todaysChoices(active.id, todayKey);
-  const laneTone = { literacy: STOPS[0], numeracy: STOPS[1] };
-  let anyOptions = false;
-  for (const [key, c] of Object.entries(choices)) {
-    if (!c.options.length) {
-      // Nothing open in this lane today: say why, which is when it matters most.
-      if (c.blocked.length) {
-        const tone = laneTone[key];
-        const empty = el(`<div class="relative rounded-3xl p-4" style="background:${esc(tone.tint)}">
-          ${stop(++stopNo, tone, c.lane.icon)}
-          <p class="font-600">${esc(c.lane.label)} <span class="font-400 text-sm text-ink-soft">· nothing open today</span></p>
-        </div>`);
-        empty.appendChild(whyLockedLine(c.blocked));
-        body.appendChild(empty);
-      }
-      continue;
-    }
-    anyOptions = true;
-    body.appendChild(choiceStop(active, todayKey, key, c, laneTone[key], stop(++stopNo, laneTone[key], c.lane.icon), navigate));
-  }
-
-  // Anything the calendar scheduled for today, as one compact stop.
-  if (topics.length) {
-    const tone = STOPS[2];
-    const cal = el(`<div class="relative rounded-3xl p-4 min-w-0" style="background:${esc(tone.tint)}">
-      ${stop(++stopNo, tone, 'calendar-days')}
-      <p class="font-600 mb-2">From the calendar</p>
-      <div class="space-y-1.5 min-w-0" data-list></div>
-    </div>`);
-    const list = cal.querySelector("[data-list]");
-    topics.slice(0, 4).forEach(t => {
-      const row = el(`<button class="w-full min-w-0 text-left flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-paper-card hover:shadow-soft transition-shadow">
-        ${growthIcon(stageForStatus(store.statusOf(active.id, t.id), isUnlocked(active.id, t.id)), 26)}
-        <span class="flex-1 min-w-0"><span class="block text-sm font-600 truncate">${esc(t.name)}</span><span class="block text-xs truncate" style="color:${esc(tone.deep)}">${esc(t.subject)}${esc(t.domain ? ' · ' + t.domain : '')}</span></span>
-        <i data-lucide="chevron-right" class="w-4 h-4 text-ink-faint shrink-0"></i>
-      </button>`);
-      row.onclick = () => navigate('topic', { id: t.id });
-      list.appendChild(row);
-    });
-    body.appendChild(cal);
-  } else if (!anyOptions && !pause) {
-    body.appendChild(el(`<div class="relative rounded-3xl bg-paper p-4">
-      ${stop(++stopNo, STOPS[3], 'sun')}
-      <p class="font-600">A gentle review day</p>
-      <p class="text-sm text-ink-soft mt-0.5">No new topics are scheduled today. Follow an interest, get outside, and record what happens.</p>
-    </div>`));
-  }
-
-  // refresher quick action (the quiz is written by the AI provider); none on rest days
-  if (extras.refresher && store.aiAvailable('test') && !restInfo(todayKey, familyCalendar())) {
-    const t = extras.refresher;
-    const ref = el(`<button class="relative w-full min-w-0 text-left flex items-center gap-3 p-4 rounded-3xl border-2 border-dashed border-butter card-hover bg-paper-card">
-      ${stop(++stopNo, { fill: '#f2c14e', deep: '#2e2a24' }, 'dumbbell')}
-      <span class="flex-1 min-w-0"><span class="block font-600 truncate">Refresher quiz · ${esc(t.name)}</span><span class="block text-xs text-butter-deep truncate">Keep an earlier ${esc(t.subject)} skill sharp</span></span>
-      <i data-lucide="file-check-2" class="w-4 h-4 shrink-0 text-butter-deep"></i>
-    </button>`);
-    ref.onclick = () => openMasteryTest(t.subject, null, t);
-    body.appendChild(ref);
-  }
-
-  // Record what happened — the last stop on every day's path.
-  const rec = el(`<div class="relative rounded-3xl bg-brand-light p-4 flex flex-wrap items-center gap-3 min-w-0">
-    ${stop(++stopNo, { fill: '#3f6b3b', deep: '#fffdf8' }, 'pencil-line')}
-    <span class="flex-1 min-w-0 sm:min-w-[10rem]"><span class="block font-600">Record what happened</span><span class="block text-xs text-ink-soft">Unplanned learning counts too.</span></span>
-    <span class="flex flex-wrap gap-1.5">
-      <button data-k="voice" class="flex items-center gap-1.5 h-10 px-3.5 rounded-full bg-paper-card text-brand text-xs font-600 hover:bg-sage-light"><i data-lucide="mic" class="w-4 h-4"></i>Voice</button>
-      <button data-k="note" class="flex items-center gap-1.5 h-10 px-3.5 rounded-full bg-paper-card text-brand text-xs font-600 hover:bg-sage-light"><i data-lucide="pencil" class="w-4 h-4"></i>Note</button>
-    </span>
-  </div>`);
-  // The day's picks are the coverage candidates; one record can cover both.
-  const picked = Object.entries(choices).filter(([, c]) => c.pick && c.options.some(t => t.id === c.pick));
+// ---- Quick Log Modal (keeps hero clean with 2 buttons) ----
+function openQuickLogSheet(active, plan, navigate) {
+  const picked = Object.entries(plan.choices || {}).filter(([, c]) => c.pick && c.options.some((t) => t.id === c.pick));
   const recOptions = picked.length ? {
     coverageTopicIds: picked.map(([, c]) => c.pick),
-    source: { kind: 'daily-pick', key: picked.map(([key, c]) => pickKey(todayKey, key, c.pick)).join(',') },
+    source: { kind: 'daily-pick', key: picked.map(([key, c]) => pickKey(plan.dateKey, key, c.pick)).join(',') },
   } : {};
-  rec.querySelector('[data-k="voice"]').onclick = () => openRecorder(active.id, null, null, recOptions);
-  rec.querySelector('[data-k="note"]').onclick = () => openRecordForm(active.id, null, recOptions);
-  body.appendChild(rec);
+  const recCount = store.recordingsFor(active.id).length;
+
+  const body = el(`<div class="p-5 sm:p-6">
+    <h3 class="font-display text-xl font-600 mb-1">Quick log</h3>
+    <p class="text-sm text-ink-soft mb-4">Capture what happened today — unplanned learning counts too.</p>
+    <div class="grid sm:grid-cols-2 gap-2.5">
+      <button id="ql-voice" class="flex items-center gap-3 p-3.5 rounded-2xl bg-brand-light hover:bg-sage-light text-left transition-colors">
+        <span class="w-10 h-10 rounded-full bg-butter text-ink flex items-center justify-center shrink-0"><i data-lucide="mic" class="w-4.5 h-4.5"></i></span>
+        <span class="min-w-0"><span class="block text-sm font-600 text-ink">Voice note</span><span class="block text-xs text-ink-soft">Record what happened</span></span>
+      </button>
+      <button id="ql-note" class="flex items-center gap-3 p-3.5 rounded-2xl bg-paper hover:bg-paper-deep text-left transition-colors">
+        <span class="w-10 h-10 rounded-full bg-sage-light text-brand flex items-center justify-center shrink-0"><i data-lucide="pencil-line" class="w-4.5 h-4.5"></i></span>
+        <span class="min-w-0"><span class="block text-sm font-600 text-ink">Written note</span><span class="block text-xs text-ink-soft">Jot an observation</span></span>
+      </button>
+      <button id="ql-recs" class="flex items-center gap-3 p-3.5 rounded-2xl bg-paper hover:bg-paper-deep text-left transition-colors">
+        <span class="w-10 h-10 rounded-full bg-rose-light text-rose-deep flex items-center justify-center shrink-0"><i data-lucide="folder" class="w-4.5 h-4.5"></i></span>
+        <span class="min-w-0"><span class="block text-sm font-600 text-ink">Recordings folder</span><span class="block text-xs text-ink-soft">${esc(recCount ? countLabel(recCount, 'recording') : 'Saved audio chats')}</span></span>
+      </button>
+      <button id="ql-find" class="flex items-center gap-3 p-3.5 rounded-2xl bg-paper hover:bg-paper-deep text-left transition-colors">
+        <span class="w-10 h-10 rounded-full bg-sky-light text-sky-deep flex items-center justify-center shrink-0"><i data-lucide="search" class="w-4.5 h-4.5"></i></span>
+        <span class="min-w-0"><span class="block text-sm font-600 text-ink">Find a topic</span><span class="block text-xs text-ink-soft">Follow a curiosity</span></span>
+      </button>
+    </div>
+  </div>`);
+  const m = openModal(body);
+  body.querySelector('#ql-voice').onclick = () => { m.close(); openRecorder(active.id, null, null, recOptions); };
+  body.querySelector('#ql-note').onclick = () => { m.close(); openRecordForm(active.id, null, recOptions); };
+  body.querySelector('#ql-recs').onclick = () => { m.close(); openRecordingsLibrary(); };
+  body.querySelector('#ql-find').onclick = () => { m.close(); navigate('find'); };
+  refreshIcons();
+}
+
+// ---- Today's 3 Stops Unified Card ----
+function todayStopsCard(active, plan, weekday, navigate) {
+  const stopCount = plan.stops.length;
+  const headingText = plan.pause
+    ? "Today's rhythm"
+    : stopCount > 0 ? `Today's ${stopCount} ${stopCount === 1 ? 'Stop' : 'Stops'}` : "Today's path";
+
+  const card = el(`<section class="meadow-card p-5 sm:p-6 min-w-0" aria-labelledby="today-h">
+    <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
+      <div class="min-w-0">
+        <h2 id="today-h" class="font-display text-2xl font-600 flex items-center gap-2">
+          <i data-lucide="compass" class="w-5.5 h-5.5 text-brand shrink-0"></i>
+          <span>${esc(headingText)}</span>
+        </h2>
+        <p class="text-sm text-ink-soft mt-0.5 [overflow-wrap:anywhere]">${plan.pause
+          ? 'Rest days pause daily stops automatically.'
+          : `${esc(active.name)}'s recommended pathway for ${esc(weekday)}, about ${esc(plan.estimatedMinutes || 15)} minutes total`}</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        ${plan.estimatedMinutes ? `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-sage-light text-brand-dark text-xs font-600"><i data-lucide="clock" class="w-3.5 h-3.5"></i>~${esc(plan.estimatedMinutes)} min</span>` : ''}
+        <button id="cal" class="text-xs font-600 text-brand hover:bg-brand-light px-3 py-1.5 rounded-full transition-colors">Schedule</button>
+      </div>
+    </div>
+    <div id="stops" class="space-y-3.5 min-w-0"></div>
+  </section>`);
+  card.querySelector('#cal').onclick = () => navigate('calendar');
+  const list = card.querySelector('#stops');
+
+  if (plan.pause) {
+    list.appendChild(restStopCard(plan.pause));
+    return card;
+  }
+
+  if (!plan.stops.length) {
+    list.appendChild(el(`<div class="rounded-3xl bg-paper p-5 text-center">
+      <p class="font-600 text-ink">A gentle review day</p>
+      <p class="text-sm text-ink-soft mt-1">No new stops are queued right now. Follow a curiosity on the Path or log a note from your day.</p>
+    </div>`));
+    return card;
+  }
+
+  plan.stops.forEach((stop, idx) => {
+    const isPrimary = idx === 0;
+    if (stop.kind === 'reading') {
+      list.appendChild(readingStopRow(active, stop, isPrimary, navigate));
+    } else if (stop.kind === 'project') {
+      list.appendChild(projectStopRow(active, stop, isPrimary, navigate));
+    } else {
+      list.appendChild(topicStopRow(active, stop, plan.dateKey, isPrimary, navigate));
+    }
+  });
 
   return card;
 }
 
-// "Break until <date>" or "Rest day", with the next learning day named.
-function restStop(pause, stopHtml) {
+function topicStopRow(active, stop, dateKey, isPrimary, navigate) {
+  const t = stop.topic;
+  const key = stop.laneKey ? pickKey(dateKey, stop.laneKey, t.id) : null;
+  const evidence = key ? invitationEvidenceSummary(store.recordsFor(active.id), key) : null;
+  const hasEvidence = (evidence?.coverageCount || 0) > 0;
+  const startLabel = isPrimary ? `Start Lesson (${stop.minutes || 15} min)` : 'Start Lesson';
+
+  const row = el(`<article class="today-stop relative rounded-3xl p-4 sm:p-5 min-w-0 transition-shadow ${isPrimary ? 'bg-paper-card border-2 border-brand/25 shadow-soft' : 'bg-paper border border-paper-line/80'}">
+    <div class="flex items-start gap-3.5 min-w-0">
+      <span class="w-11 h-11 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${isPrimary ? 'bg-brand text-white shadow-soft' : 'bg-paper-deep text-ink-soft font-display font-600 text-base'}">
+        ${isPrimary ? '<i data-lucide="play" class="w-5 h-5 fill-current ml-0.5"></i>' : `<span>${esc(stop.number)}</span>`}
+      </span>
+      <div class="flex-1 min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+          <p class="text-[11px] font-700 uppercase tracking-wider text-brand">${esc(stop.eyebrow)}</p>
+          ${stop.badge ? `<span class="text-[11px] font-600 px-2.5 py-0.5 rounded-full bg-sage-light text-brand-dark max-w-full truncate">${esc(stop.badge)}</span>` : ''}
+        </div>
+        <h3 class="font-display text-lg sm:text-xl font-600 text-ink leading-snug [overflow-wrap:anywhere]">${esc(stop.title)}</h3>
+        <p class="text-sm text-ink-soft mt-1 leading-relaxed clamp-2">${esc(stop.description)}</p>
+        <div class="flex flex-wrap items-center gap-2 mt-3.5">
+          <button type="button" class="stop-start inline-flex items-center gap-1.5 h-11 px-5 rounded-full text-sm font-600 transition-colors ${isPrimary ? 'bg-brand hover:bg-brand-dark text-white' : 'bg-paper-card border border-paper-line hover:border-brand/40 text-ink'}">
+            <i data-lucide="play-circle" class="w-4 h-4 shrink-0"></i><span>${esc(startLabel)}</span>
+          </button>
+          <button type="button" class="stop-done inline-flex items-center gap-1.5 h-11 px-3.5 rounded-full bg-paper-card border border-paper-line hover:border-brand/40 text-xs font-600 text-ink-soft hover:text-ink transition-colors">
+            <i data-lucide="check" class="w-3.5 h-3.5 text-brand"></i>Mark done
+          </button>
+          <button type="button" class="stop-open inline-flex items-center gap-1 h-11 px-3 rounded-full text-xs font-600 text-brand hover:bg-brand-light transition-colors">
+            Open topic<i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+          </button>
+          ${hasEvidence ? `<span class="inline-flex items-center gap-1 text-xs font-600 px-2.5 py-1 rounded-full bg-sage-light text-brand-dark"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>Evidence logged</span>` : ''}
+        </div>
+        ${stop.alternative ? `<div class="mt-2.5 pt-2.5 border-t border-paper-line/70 flex flex-wrap items-center gap-2 text-xs text-ink-faint">
+          <span>Prefer another option?</span>
+          <button type="button" class="stop-swap inline-flex items-center gap-1 font-600 text-brand hover:underline underline-offset-2 [overflow-wrap:anywhere]">
+            Swap to ${esc(stop.alternative.name)}
+          </button>
+        </div>` : ''}
+      </div>
+    </div>
+  </article>`);
+
+  // One-click Start Lesson: opens AI Lesson when enabled, else offline Teaching Guide, else Topic page.
+  row.querySelector('.stop-start').onclick = async () => {
+    if (stop.laneKey) pickToday(active.id, dateKey, stop.laneKey, t.id);
+    if (store.aiAvailable('lesson')) {
+      openLesson(t, { navigate });
+      return;
+    }
+    const hasGuide = await hasTeachingGuide(t.id).catch(() => false);
+    if (hasGuide) openTeachingGuide(t, { navigate });
+    else navigate('topic', { id: t.id });
+  };
+  row.querySelector('.stop-done').onclick = () => {
+    if (stop.laneKey) pickToday(active.id, dateKey, stop.laneKey, t.id);
+    openCompletion({ student: active, topic: t, navigate });
+  };
+  row.querySelector('.stop-open').onclick = () => navigate('topic', { id: t.id });
+  row.querySelector('.stop-swap')?.addEventListener('click', () => {
+    pickToday(active.id, dateKey, stop.laneKey, stop.alternative.id);
+  });
+  return row;
+}
+
+function readingStopRow(active, stop, isPrimary, navigate) {
+  const hasStage = stop.stageNumber > 0;
+  const row = el(`<article class="today-stop relative rounded-3xl p-4 sm:p-5 min-w-0 ${isPrimary ? 'bg-paper-card border-2 border-brand/25 shadow-soft' : 'bg-paper border border-paper-line/80'}">
+    <div class="flex items-start gap-3.5 min-w-0">
+      <span class="w-11 h-11 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${isPrimary ? 'bg-brand text-white shadow-soft' : 'bg-paper-deep text-ink-soft font-display font-600 text-base'}">
+        ${esc(stop.number)}
+      </span>
+      <div class="flex-1 min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+          <p class="text-[11px] font-700 uppercase tracking-wider text-brand">${esc(stop.eyebrow)}</p>
+          <span class="text-xs font-medium text-ink-faint">${esc(stop.badge)}</span>
+        </div>
+        <h3 class="font-display text-lg sm:text-xl font-600 text-ink leading-snug [overflow-wrap:anywhere]">${esc(stop.title)}</h3>
+        <p class="text-sm text-ink-soft mt-1 leading-relaxed">${esc(stop.description)}</p>
+        <div class="flex flex-wrap items-center gap-2 mt-3.5">
+          <button type="button" class="read-books inline-flex items-center gap-1.5 h-11 px-4 rounded-full bg-paper-card border border-paper-line hover:border-brand/40 text-sm font-600 text-ink transition-colors">
+            <i data-lucide="book-open" class="w-4 h-4 text-brand shrink-0"></i>${hasStage ? 'Open Books' : 'Set up Reading'}
+          </button>
+          ${hasStage ? `<button type="button" class="read-sheet inline-flex items-center gap-1.5 h-11 px-4 rounded-full bg-paper-card border border-paper-line hover:border-brand/40 text-sm font-600 text-ink transition-colors">
+            <i data-lucide="printer" class="w-4 h-4 text-brand shrink-0"></i>Practise Sheet (A4)
+          </button>` : ''}
+        </div>
+      </div>
+    </div>
+  </article>`);
+
+  row.querySelector('.read-books').onclick = () => {
+    if (hasStage) navigate('learner', { id: active.id, sub: 'books' });
+    else navigate('learner', { id: active.id });
+  };
+  row.querySelector('.read-sheet')?.addEventListener('click', () => {
+    const sheet = practiseSheetData(stop.reading, { stageNumber: stop.stageNumber });
+    printPractiseSheet(sheet, { soundButtons: true });
+  });
+  return row;
+}
+
+function projectStopRow(active, stop, isPrimary, navigate) {
+  const row = el(`<article class="today-stop relative rounded-3xl p-4 sm:p-5 min-w-0 ${isPrimary ? 'bg-paper-card border-2 border-brand/25 shadow-soft' : 'bg-paper border border-paper-line/80'}">
+    <div class="flex items-start gap-3.5 min-w-0">
+      <span class="w-11 h-11 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${isPrimary ? 'bg-brand text-white shadow-soft' : 'bg-paper-deep text-ink-soft font-display font-600 text-base'}">
+        ${esc(stop.number)}
+      </span>
+      <div class="flex-1 min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+          <p class="text-[11px] font-700 uppercase tracking-wider text-brand">${esc(stop.eyebrow)}</p>
+          <span class="text-[11px] font-600 px-2.5 py-0.5 rounded-full bg-sage-light text-brand-dark">${esc(stop.badge)}</span>
+        </div>
+        <h3 class="font-display text-lg sm:text-xl font-600 text-ink leading-snug [overflow-wrap:anywhere]">${esc(stop.title)}</h3>
+        <p class="text-sm text-ink-soft mt-1 leading-relaxed">${esc(stop.description)}</p>
+        <div class="flex flex-wrap items-center gap-2 mt-3.5">
+          <button type="button" class="proj-open inline-flex items-center gap-1.5 h-11 px-4 rounded-full bg-paper-card border border-paper-line hover:border-brand/40 text-sm font-600 text-ink transition-colors">
+            <i data-lucide="folder-kanban" class="w-4 h-4 text-brand shrink-0"></i>Continue Project
+          </button>
+          <button type="button" class="proj-log inline-flex items-center gap-1.5 h-11 px-3.5 rounded-full text-xs font-600 text-brand hover:bg-brand-light transition-colors">
+            <i data-lucide="pencil-line" class="w-3.5 h-3.5"></i>Log note
+          </button>
+        </div>
+      </div>
+    </div>
+  </article>`);
+  row.querySelector('.proj-open').onclick = () => navigate('projects');
+  row.querySelector('.proj-log').onclick = () => openRecordForm(active.id);
+  return row;
+}
+
+function restStopCard(pause) {
   const day = (k, opts) => parseKey(k).toLocaleDateString(undefined, opts);
   const title = pause.kind === 'break'
     ? `${pause.label || 'Break'} until ${day(pause.until, { weekday: 'long', month: 'long', day: 'numeric' })}`
     : 'Rest day';
-  return el(`<div class="rest-stop relative rounded-3xl bg-paper p-4 min-w-0 [overflow-wrap:anywhere]">
-    ${stopHtml}
-    <p class="font-600">${esc(title)}</p>
-    <p class="text-sm text-ink-soft mt-0.5">No choices or new topics today. Next learning day: <span class="font-600 text-ink">${esc(day(pause.nextKey, { weekday: 'long', month: 'long', day: 'numeric' }))}</span>.</p>
-  </div>`);
-}
-
-// One lane's pick-one stop: two option cards; tapping one makes it the pick
-// (tap again to clear). The arrow opens the topic.
-function choiceStop(active, dateKey, laneKey, c, tone, stopHtml, navigate) {
-  const name = active.name;
-  const wrap = el(`<div class="relative rounded-3xl p-4 min-w-0" style="background:${esc(tone.tint)}" role="group" aria-label="${esc(c.lane.label)}: pick one">
-    ${stopHtml}
-    <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 mb-3">
-      <p class="font-600 min-w-0 [overflow-wrap:anywhere]">${esc(c.lane.label)} <span class="font-400 text-sm text-ink-soft">· ${c.pick ? `${esc(name)} picked` : `${esc(name)} picks one`}</span></p>
-      <span class="text-xs text-ink-faint flex items-center gap-1 shrink-0"><i data-lucide="clock" class="w-3.5 h-3.5"></i>about 15 min</span>
+  return el(`<div class="rest-stop rounded-3xl bg-paper p-5 flex items-start gap-3.5 min-w-0 [overflow-wrap:anywhere]">
+    <span class="w-11 h-11 rounded-full bg-sage-light text-brand flex items-center justify-center shrink-0"><i data-lucide="${pause.kind === 'break' ? 'tent' : 'sun'}" class="w-5 h-5"></i></span>
+    <div class="min-w-0">
+      <p class="font-display text-lg font-600">${esc(title)}</p>
+      <p class="text-sm text-ink-soft mt-0.5">No daily stops scheduled today. Next learning day: <span class="font-600 text-ink">${esc(day(pause.nextKey, { weekday: 'long', month: 'long', day: 'numeric' }))}</span>.</p>
     </div>
-    <div class="grid sm:grid-cols-2 gap-2.5"></div>
   </div>`);
-  const grid = wrap.querySelector('.grid');
-  const pickTopic = c.pick ? c.options.find(t => t.id === c.pick) : null;
-  c.options.forEach(t => {
-    const picked = c.pick === t.id;
-    const dimmed = c.pick && !picked;
-    const stage = stageForStatus(store.statusOf(active.id, t.id), true);
-    const card = el(`<div class="relative min-w-0">
-      <button class="pick w-full h-full text-left flex items-start gap-3 p-3.5 pr-12 rounded-2xl bg-paper-card transition ${picked ? 'shadow-[0_0_0_3px_#f2c14e]' : dimmed ? 'opacity-60 hover:opacity-100' : 'hover:shadow-soft'}" aria-pressed="${esc(picked)}">
-        ${growthIcon(stage, 36)}
-        <span class="min-w-0">
-          <span class="block text-sm font-600 leading-snug break-words">${esc(t.name)}</span>
-          <span class="block text-xs mt-0.5 break-words" style="color:${esc(tone.deep)}">${esc(t.domain || t.subject)} · ${esc(GROWTH[stage].label)}</span>
-          ${picked ? `<span class="inline-flex items-center gap-1 mt-2 max-w-full text-[11px] font-700 px-2 py-0.5 rounded-full bg-butter text-ink [overflow-wrap:anywhere]"><i data-lucide="check" class="w-3 h-3 shrink-0"></i><span>${esc(name)}'s pick</span></span>` : ''}
-        </span>
-      </button>
-      <button class="open absolute top-2 right-2 w-9 h-9 rounded-full flex items-center justify-center text-ink-faint hover:bg-paper hover:text-ink" aria-label="Open ${esc(t.name)}"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
-    </div>`);
-    card.querySelector('.pick').onclick = () => pickToday(active.id, dateKey, laneKey, picked ? null : t.id);
-    card.querySelector('.open').onclick = () => navigate('topic', { id: t.id });
-    grid.appendChild(card);
-  });
-
-  // Evidence for the pick: shown as recorded only once a linked record claims coverage.
-  if (pickTopic) {
-    const key = pickKey(dateKey, laneKey, pickTopic.id);
-    const evidence = invitationEvidenceSummary(store.recordsFor(active.id), key);
-    const row = el(`<div class="flex flex-wrap items-center gap-2 mt-3">
-      ${evidence.coverageCount
-        ? `<span class="inline-flex items-center gap-1.5 text-xs font-600 px-2.5 py-1 rounded-full bg-sage-light text-brand-dark"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>Evidence recorded</span>`
-        : `<span class="text-xs text-ink-soft mr-auto">How did it go?</span>`}
-      <button data-k="voice" class="flex items-center gap-1.5 h-9 px-3 rounded-full bg-paper-card text-brand text-xs font-600 hover:bg-sage-light"><i data-lucide="mic" class="w-3.5 h-3.5"></i>Voice</button>
-      <button data-k="note" class="flex items-center gap-1.5 h-9 px-3 rounded-full bg-paper-card text-brand text-xs font-600 hover:bg-sage-light"><i data-lucide="pencil" class="w-3.5 h-3.5"></i>Note</button>
-    </div>`);
-    const opts = { coverageTopicIds: [pickTopic.id], source: { kind: 'daily-pick', key } };
-    row.querySelector('[data-k="voice"]').onclick = () => openRecorder(active.id, pickTopic, null, opts);
-    row.querySelector('[data-k="note"]').onclick = () => openRecordForm(active.id, pickTopic, opts);
-    wrap.appendChild(row);
-  }
-
-  // Parent-only: why the next topics in this lane aren't offered yet.
-  if (c.blocked.length) wrap.appendChild(whyLockedLine(c.blocked));
-  return wrap;
 }
 
-// One compact parent-only line: "Not yet: <topic> needs <prerequisite> first".
-function whyLockedLine(blocked) {
-  const parts = blocked.map(b => `<strong class="font-600 text-ink-soft">${esc(b.topic.name)}</strong> needs <strong class="font-600 text-ink-soft">${esc(b.needs.name)}</strong> first`);
-  return el(`<p class="why-locked text-xs text-ink-faint mt-3 flex items-start gap-1.5 min-w-0"><i data-lucide="lock" class="w-3.5 h-3.5 shrink-0 mt-px"></i><span class="min-w-0 break-words">Not yet: ${parts.join(' · ')}</span></p>`);
-}
+// ---- Optional Quick Review (only renders when something is actually due) ----
+function quickReviewCard(active, plan) {
+  const dueRecall = store.aiAvailable('recall') ? store.recallDueCount(active.id) : 0;
+  const duePractice = store.practiceDueCount(active.id);
+  const refresher = !plan.pause && !restInfo(plan.dateKey, familyCalendar()) && store.aiAvailable('test')
+    ? plan.extras?.refresher : null;
+  if (!dueRecall && !duePractice && !refresher) return null;
 
-// What the learner is into: suggestion chips, their own chips and a free-text
-// note, stored per learner. Shown to the parent only; nothing uses it yet.
-const INTEREST_SUGGESTIONS = ['Animals', 'Building things', 'Gardening', 'Cooking', 'Music', 'Drawing', 'Space', 'Vehicles', 'Stories', 'Sports'];
-function interestsCard(student) {
-  const current = store.interestsFor(student.id);
-  // Chips compare ignoring case, as the store does: a custom "animals" shows
-  // as the "Animals" suggestion, selected.
-  const lower = (x) => x.toLowerCase();
-  const on = new Set(current.chips.map(lower));
-  const chips = [...INTEREST_SUGGESTIONS, ...current.chips.filter(c => !INTEREST_SUGGESTIONS.some(x => lower(x) === lower(c)))];
-  const card = el(`<section class="meadow-card p-5 min-w-0" aria-labelledby="int-h">
-    <h2 id="int-h" class="font-display text-lg font-600 flex items-center gap-2 min-w-0"><i data-lucide="sparkles" class="w-5 h-5 text-butter-deep shrink-0"></i><span class="min-w-0 [overflow-wrap:anywhere]">${esc(student.name)}'s interests</span></h2>
-    <p class="text-xs text-ink-faint mt-0.5 mb-3">What they're into lately. Tap to choose.</p>
-    <div class="chips flex flex-wrap gap-1.5"></div>
-    <form class="add flex gap-1.5 mt-2.5">
-      <input name="chip" maxlength="40" placeholder="Add your own…" aria-label="Add an interest" class="flex-1 min-w-0 h-9 px-3 rounded-full border border-paper-line bg-paper text-sm focus:outline-none focus:ring-2 focus:ring-brand/30" />
-      <button class="h-9 px-3 rounded-full bg-brand-light text-brand text-xs font-600 hover:bg-sage-light">Add</button>
-    </form>
-    <label class="block text-xs font-600 text-ink-soft mt-3 mb-1" for="int-text">Anything else?</label>
-    <textarea id="int-text" name="text" rows="2" maxlength="500" placeholder="e.g. asks lots of questions about how bridges stay up" class="w-full px-3 py-2 rounded-2xl border border-paper-line bg-paper text-sm resize-none focus:outline-none focus:ring-2 focus:ring-brand/30">${esc(current.text)}</textarea>
+  const sec = el(`<section class="meadow-card p-4 sm:p-5 min-w-0" aria-label="Quick review">
+    <h2 class="font-display text-base font-600 text-ink mb-3 flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4 text-butter-deep"></i>Quick review ready</h2>
+    <div class="grid sm:grid-cols-2 gap-2.5" id="qr-list"></div>
   </section>`);
-  const text = card.querySelector('textarea');
-  let textTimer = null;
-  // Every save carries the box's current text, so a pending edit is never lost.
-  const save = (patch, opts) => {
-    clearTimeout(textTimer);
-    store.setInterests(student.id, { ...store.interestsFor(student.id), text: text.value, ...patch }, opts);
-  };
-  const addChip = (chip) => {
-    const list = store.interestsFor(student.id).chips;
-    if (list.some(x => lower(x) === lower(chip))) return;
-    if (list.length >= store.INTEREST_CHIPS_MAX) { toast(`Up to ${store.INTEREST_CHIPS_MAX} interests; tap one to remove it first`, 'error'); return; }
-    save({ chips: [...list, chip] });
-  };
-  const wrap = card.querySelector('.chips');
-  chips.forEach(chip => {
-    const sel = on.has(lower(chip));
-    const b = el(`<button type="button" aria-pressed="${esc(sel)}" class="px-3 py-1 rounded-full text-xs font-600 transition-colors ${sel ? 'bg-butter text-ink' : 'bg-paper text-ink-soft hover:bg-butter-light'}">${esc(chip)}</button>`);
-    b.onclick = () => {
-      if (sel) save({ chips: store.interestsFor(student.id).chips.filter(x => lower(x) !== lower(chip)) });
-      else addChip(chip);
+  const list = sec.querySelector('#qr-list');
+
+  if (dueRecall > 0) {
+    const b = el(`<button class="text-left rounded-2xl bg-lavender-light p-3.5 flex items-center gap-3 card-hover min-w-0">
+      <span class="w-10 h-10 rounded-full bg-lavender flex items-center justify-center shrink-0"><i data-lucide="brain" class="w-4.5 h-4.5 text-lavender-deep"></i></span>
+      <span class="flex-1 min-w-0"><span class="block text-sm font-600">Active recall · ${esc(dueRecall)} due</span><span class="block text-xs text-ink-soft truncate">Quick memory check</span></span>
+      <i data-lucide="chevron-right" class="w-4 h-4 text-lavender-deep shrink-0"></i>
+    </button>`);
+    b.onclick = () => openDueRecall();
+    list.appendChild(b);
+  }
+  if (duePractice > 0) {
+    const b = el(`<button class="text-left rounded-2xl bg-sky-light p-3.5 flex items-center gap-3 card-hover min-w-0">
+      <span class="w-10 h-10 rounded-full bg-sky flex items-center justify-center shrink-0"><i data-lucide="repeat" class="w-4.5 h-4.5 text-sky-deep"></i></span>
+      <span class="flex-1 min-w-0"><span class="block text-sm font-600">Spaced practice · ${esc(duePractice)} due</span><span class="block text-xs text-ink-soft truncate">Retry missed questions</span></span>
+      <i data-lucide="chevron-right" class="w-4 h-4 text-sky-deep shrink-0"></i>
+    </button>`);
+    b.onclick = () => openDuePractice();
+    list.appendChild(b);
+  }
+  if (refresher) {
+    const b = el(`<button class="text-left rounded-2xl bg-butter-light p-3.5 flex items-center gap-3 card-hover min-w-0">
+      <span class="w-10 h-10 rounded-full bg-butter flex items-center justify-center shrink-0"><i data-lucide="dumbbell" class="w-4.5 h-4.5 text-ink"></i></span>
+      <span class="flex-1 min-w-0"><span class="block text-sm font-600 truncate">Refresher quiz · ${esc(refresher.name)}</span><span class="block text-xs text-butter-deep truncate">Keep an earlier ${esc(refresher.subject)} skill sharp</span></span>
+      <i data-lucide="chevron-right" class="w-4 h-4 text-butter-deep shrink-0"></i>
+    </button>`);
+    b.onclick = () => openMasteryTest(refresher.subject, null, refresher);
+    list.appendChild(b);
+  }
+  return sec;
+}
+
+// ---- Right Column 1: Where <Name> is at (Year-scoped progress bars + Level Check) ----
+function whereAtCard(student, progress, nudge, navigate) {
+  const card = el(`<section class="meadow-card p-5 min-w-0" aria-labelledby="where-h">
+    <div class="flex items-start justify-between gap-2 mb-4">
+      <div class="min-w-0">
+        <h2 id="where-h" class="font-display text-xl font-600 [overflow-wrap:anywhere]">Where ${esc(student.name)} is at</h2>
+        <p class="text-xs text-ink-faint mt-0.5">${esc(progress.subtitle)}</p>
+      </div>
+      <i data-lucide="trending-up" class="w-4.5 h-4.5 text-ink-faint shrink-0 mt-1"></i>
+    </div>
+    <div id="bars" class="space-y-3.5"></div>
+    <div class="mt-4 pt-3.5 border-t border-paper-line">
+      <button id="lvl-check" class="w-full text-left flex items-center justify-between gap-2 text-sm font-600 text-brand hover:text-brand-dark py-1 transition-colors">
+        <span class="min-w-0">${esc(nudge?.label || 'Not sure where to start? Run 10-min Level Check')}</span>
+        <i data-lucide="arrow-right" class="w-4 h-4 shrink-0"></i>
+      </button>
+    </div>
+  </section>`);
+
+  const bars = card.querySelector('#bars');
+  progress.rows.forEach((row, idx) => {
+    const barColor = idx === 0 ? 'bg-brand' : idx === 1 ? 'bg-brand-dark' : 'bg-sage-deep';
+    const pct = Math.max(row.pct, row.mastered > 0 ? 8 : 0);
+    const btn = el(`<button type="button" class="w-full text-left group">
+      <div class="flex items-baseline justify-between gap-2 text-sm mb-1.5">
+        <span class="font-600 text-ink group-hover:text-brand transition-colors truncate">${esc(row.label)}</span>
+        <span class="text-xs text-ink-faint shrink-0">${esc(row.meta)}</span>
+      </div>
+      <div class="h-2 rounded-full bg-paper-deep overflow-hidden">
+        <div class="h-full rounded-full ${esc(barColor)} transition-all" style="width:${esc(pct)}%"></div>
+      </div>
+    </button>`);
+    btn.onclick = () => {
+      if (row.kind === 'reading') navigate('learner', { id: student.id });
+      else navigate('graph', { subject: row.subject });
     };
-    wrap.appendChild(b);
+    bars.appendChild(btn);
   });
-  card.querySelector('.add').onsubmit = (e) => {
-    e.preventDefault();
-    const value = e.target.chip.value.trim();
-    if (value) addChip(value);
-  };
-  // Typing saves quietly (no re-render), so focus stays put and the next tap lands.
-  text.oninput = () => {
-    clearTimeout(textTimer);
-    textTimer = setTimeout(() => store.setInterests(student.id, { ...store.interestsFor(student.id), text: text.value }, { quiet: true }), 400);
-  };
-  text.onblur = () => {
-    if (textTimer) save({}, { quiet: true });
-  };
+
+  card.querySelector('#lvl-check').onclick = () => navigate('levelset', { id: student.id });
   return card;
 }
 
-// The week as seven little flowers: bloomed on days with learning activity.
-function weekCard(student) {
+// ---- Right Column 2: This week (7 blooms + latest note + View all records) ----
+function weekCard(student, navigate) {
   const days = store.recentActivityDays(student.id, 7);
-  const activeDays = days.filter(d => d.active).length;
-  const streak = store.activityStreak(student.id);
+  const activeDays = days.filter((d) => d.active).length;
   const today = store.activeToday(student.id);
-  let msg;
-  if (streak === 0) msg = 'A lesson or a recall review today will plant the first flower.';
-  else if (!today) msg = `${streak}-day streak — something small today keeps it growing.`;
-  else if (streak < 3) msg = 'A lovely start. Come back tomorrow to build the habit.';
-  else if (streak < 7) msg = 'Nice rhythm — consistency is what makes learning stick.';
-  else msg = 'A whole meadow of days. This rhythm is really paying off.';
+  const records = store.recordsFor(student.id);
+  const latest = records[0] || null;
+  const recCount = store.recordingsFor(student.id).length;
 
-  const flowers = days.map(d => weekFlower(d.active, d.date.toLocaleDateString(undefined, { weekday: 'short' }) + (d.active ? ' · active' : ''))).join('');
-  return el(`<section class="meadow-card p-5 min-w-0" aria-labelledby="week-h">
-    <div class="flex items-baseline justify-between gap-2">
-      <h2 id="week-h" class="font-display text-lg font-600 min-w-0 [overflow-wrap:anywhere]">${esc(student.name)}'s week</h2>
-      ${today ? '<span class="text-[11px] font-600 px-2 py-0.5 rounded-full bg-sage text-ink shrink-0">Active today</span>' : ''}
+  const flowers = days.map((d) => {
+    const letter = d.date.toLocaleDateString(undefined, { weekday: 'narrow' });
+    const title = d.date.toLocaleDateString(undefined, { weekday: 'short' }) + (d.active ? ' · active' : '');
+    return `<div class="flex flex-col items-center gap-1">
+      <span class="text-[10px] font-600 text-ink-faint">${esc(letter)}</span>
+      ${weekFlower(d.active, title)}
+    </div>`;
+  }).join('');
+
+  const card = el(`<section class="meadow-card p-5 min-w-0" aria-labelledby="week-h">
+    <div class="flex items-start justify-between gap-2 mb-3">
+      <div class="min-w-0">
+        <h2 id="week-h" class="font-display text-xl font-600">This week</h2>
+        <p class="text-xs text-ink-faint mt-0.5">Daily rhythm &amp; blooms</p>
+      </div>
+      ${today
+        ? '<span class="text-[11px] font-600 px-2.5 py-0.5 rounded-full bg-sage text-ink shrink-0">Active today</span>'
+        : '<i data-lucide="leaf" class="w-4.5 h-4.5 text-ink-faint shrink-0 mt-1"></i>'}
     </div>
-    <div class="flex items-center justify-between mt-3 mb-2" role="img" aria-label="Active ${esc(activeDays)} of the last 7 days">${flowers}</div>
-    <p class="text-xs text-ink-faint">Active ${esc(activeDays)} of the last 7 days</p>
-    <p class="text-sm text-ink-soft mt-2 leading-snug">${esc(msg)}</p>
-  </section>`);
-}
-
-function overallCard(stats) {
-  return el(`<section class="meadow-card p-5 flex items-center gap-4 min-w-0">
-    ${petalRing(stats.pct, '#3f6b3b', { size: 84, stroke: 9, track: '#e4eedf' })}
-    <div class="min-w-0">
-      <p class="font-display text-3xl font-600">${esc(stats.pct)}%</p>
-      <p class="text-sm text-ink-soft">overall mastery</p>
-      <p class="text-xs text-ink-faint mt-1 flex items-center gap-1"><i data-lucide="eye-off" class="w-3.5 h-3.5 shrink-0"></i>Only you can see this</p>
-    </div>
-  </section>`);
-}
-
-function gameCard(student) {
-  const g = store.gameState(student.id);
-  const earned = store.earnedBadges(student.id);
-  const earnedCount = Object.keys(earned).length;
-
-  const card = el(`<section class="meadow-card p-5 min-w-0">
-    <div class="flex items-center gap-4">
-      <span class="w-14 h-14 rounded-full bg-butter flex items-center justify-center shrink-0">
-        <span class="text-xl font-display font-600 text-ink">${esc(g.level)}</span>
-      </span>
-      <div class="flex-1 min-w-0">
-        <div class="flex items-center justify-between gap-2 mb-1.5">
-          <span class="font-600">Level ${esc(g.level)}</span>
-          <span class="text-xs text-ink-faint">${esc(g.into)} / ${esc(g.need)} XP</span>
-        </div>
-        <div class="h-2.5 rounded-full bg-butter-light overflow-hidden"><div class="mbar h-full rounded-full bg-butter" style="width:${esc(g.pct)}%"></div></div>
-        <p class="text-xs text-ink-faint mt-1.5">${esc(formatCount(g.xp))} total XP · ${esc(countLabel(earnedCount, 'badge'))}</p>
+    <div class="flex items-center justify-between gap-1 my-3" role="img" aria-label="Active ${esc(activeDays)} of the last 7 days">${flowers}</div>
+    <p class="text-xs text-ink-soft text-center">${esc(activeDays)} of 7 days completed</p>
+    <div class="mt-4 rounded-2xl bg-paper p-3.5 min-w-0">
+      <div class="flex items-center justify-between gap-2 text-[10.5px] font-700 uppercase tracking-wider text-ink-faint mb-1">
+        <span>Latest note</span>
+        ${latest ? `<span>${esc(fmtDate(latest.createdAt))}</span>` : ''}
+      </div>
+      ${latest
+        ? `<p class="text-sm text-ink-soft italic leading-snug clamp-2 [overflow-wrap:anywhere]">“${esc(latest.title || latest.note || '')}”</p>`
+        : `<p class="text-xs text-ink-faint leading-relaxed">No records yet — a quick voice note or written observation shows up here.</p>`}
+      <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5 pt-2 border-t border-paper-line/70">
+        <button id="all-rec" class="text-xs font-600 text-brand hover:text-brand-dark inline-flex items-center gap-1">View all records (${esc(records.length)}) <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></button>
+        <button id="rec-folder" aria-label="Recordings folder" class="text-xs font-600 text-ink-soft hover:text-brand inline-flex items-center gap-1"><i data-lucide="folder" class="w-3.5 h-3.5"></i>Recordings${recCount ? ` (${esc(recCount)})` : ''}</button>
       </div>
     </div>
-    <div id="badges" class="flex flex-wrap gap-1.5 mt-4"></div>
   </section>`);
-
-  const bwrap = card.querySelector('#badges');
-  BADGES.forEach(b => {
-    const has = !!earned[b.id];
-    bwrap.appendChild(el(`<span class="w-9 h-9 rounded-full flex items-center justify-center ${has ? '' : 'opacity-30 grayscale'}" style="background:${esc(b.color)}1a" title="${esc(b.name)}${has ? '' : ' (locked)'} — ${esc(b.desc)}"><i data-lucide="${esc(b.icon)}" class="w-4.5 h-4.5" style="color:${esc(b.color)}"></i></span>`));
-  });
+  card.querySelector('#all-rec').onclick = () => navigate('records');
+  card.querySelector('#rec-folder').onclick = () => openRecordingsLibrary();
   return card;
 }

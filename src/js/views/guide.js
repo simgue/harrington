@@ -22,20 +22,20 @@ export const features = () => [
   {
     icon: 'layout-dashboard', color: '#2f6285',
     title: 'Dashboard',
-    tagline: 'Your view of the day',
-    body: `<b>Today's path</b> offers a short literacy choice and a short numeracy choice, two options each, for your child to pick from. You also see stepping stones to try next, subject progress, and recent evidence. Quick buttons record what happened, add a note, or open the map.`,
+    tagline: 'Your calm plan for Today',
+    body: `<b>Today's 3 Stops</b> brings together your next core topic, phonics reading &amp; books, and active multi-day project in one calm pathway — alongside year-scoped progress and your weekly blooms. Use <b>Quick log</b> for voice notes or observations, or hand over to Child View.`,
   },
   {
     icon: 'sprout', color: '#8a6412',
     title: 'Child view',
     tagline: 'Plants and words, no scores',
-    body: `Open it from the button with your child's name on the dashboard. It shows their garden, today's story time and number time picks, and <b>Tell about my day</b> for a voice note. The garden uses growth stages, never numbers. The activity buttons (Plant something new, Memory walk, Beat the clock): ${NEEDS_AI}`,
+    body: `Open it from the buttercup button on Today. It shows their sunny <b>Trail Today</b> with read-aloud speaker buttons, <b>My Project</b>, <b>My Books &amp; Story Time</b>, <b>Tell about my day</b>, and their score-free garden. Optional memory walk and beat-the-clock challenges: ${NEEDS_AI}`,
   },
   {
     icon: 'map', color: '#3f6b3b',
     title: 'Map',
-    tagline: 'The connected curriculum',
-    body: `The <b>world map</b> shows the nine subject realms. Enter a domain to see its <b>skill tree</b>: required and helpful foundations, what each topic unlocks, and a quest log for the selected topic. Prefer text? Switch to the <b>list</b> and drill from subject to domain to age band to topic.`,
+    tagline: 'The connected Learning Path',
+    body: `Browse by subject pill, search any topic to start a project, switch between the <b>Visual</b> skill tree and clean <b>List</b> unit stepping stones, or jump straight to the <b>Reading Track</b>.`,
   },
   {
     icon: 'flower-2', color: '#a4473a',
