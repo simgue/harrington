@@ -195,9 +195,9 @@ test.describe('parent', () => {
     await beat(page, 1500);
     await closeModal(page);
 
-    // 10. Back on the dashboard, the day's work shows.
+    // 10. Back on Today, the day's work shows.
     await nav(page, 'Dashboard').click();
-    await expect(page.getByText(/1 of 1,?845 topics mastered/)).toBeVisible();
+    await expect(page.getByText(/1 of \d+ Maths/)).toBeVisible();
     await scrollThrough(page, 6);
     await shot('dashboard-after-a-day', { full: true });
   });

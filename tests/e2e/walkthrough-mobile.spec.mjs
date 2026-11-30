@@ -13,8 +13,8 @@ test('mobile walkthrough', async ({ page, gotoApp }) => {
   const bottom = page.getByRole('navigation', { name: 'Main' });
   await beat(page);
   for (let i = 0; i < 6; i += 1) { await page.evaluate((y) => window.scrollBy({ top: y, behavior: 'smooth' }), 500); await beat(page, 450); }
-  for (const label of ['Calendar', 'Map', 'Records', 'Insights']) {
-    await bottom.getByRole('button', { name: label }).click();
+  for (const label of ['Path', 'Projects', 'Rowan']) {
+    await bottom.getByRole('button', { name: label, exact: true }).click();
     await beat(page, 1200);
     await page.evaluate((y) => window.scrollBy({ top: y, behavior: 'smooth' }), 500);
     await beat(page, 600);
@@ -26,10 +26,10 @@ test('mobile walkthrough', async ({ page, gotoApp }) => {
   await page.getByRole('complementary', { name: 'Quest log' }).getByRole('button', { name: 'Open topic page' }).click();
   await beat(page);
   for (let i = 0; i < 5; i += 1) { await page.evaluate((y) => window.scrollBy({ top: y, behavior: 'smooth' }), 600); await beat(page, 450); }
-  await page.getByRole('button', { name: 'Open the guide' }).click();
+  await page.getByRole('button', { name: 'Open the guide' }).filter({ visible: true }).first().click();
   await beat(page, 1500);
   await closeModal(page);
-  await bottom.getByRole('button', { name: 'Dashboard' }).click();
+  await bottom.getByRole('button', { name: 'Today', exact: true }).click();
   await childViewButton(page, 'Rowan Example').click();
   await beat(page, 1500);
   for (let i = 0; i < 3; i += 1) { await page.evaluate((y) => window.scrollBy({ top: y, behavior: 'smooth' }), 500); await beat(page, 500); }

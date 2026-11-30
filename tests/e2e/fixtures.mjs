@@ -244,12 +244,12 @@ export function nav(page, label) {
 }
 
 export async function openHubTool(page, tool) {
-  await page.locator('nav[aria-label="Main"] button[data-nav="learner"]').first().click();
+  await page.locator('nav[aria-label="Main"] button[data-nav="learner"]').filter({ visible: true }).first().click();
   await page.getByRole('region', { name: 'Learner and family tools' }).getByRole('button', { name: new RegExp(tool, 'i') }).click();
 }
 
 export function openGuideButton(page) {
-  return page.getByRole('button', { name: 'Open the guide' }).first();
+  return page.getByRole('button', { name: 'Open the guide' }).filter({ visible: true }).first();
 }
 
 export function childViewButton(page, name = 'Rowan Example') {
