@@ -206,7 +206,8 @@ function revealQuestLog(log) {
   const box = log.getBoundingClientRect();
   const shift = settledShift(log);
   const top = box.top - shift;
-  const bottom = box.bottom - shift;
+  const tail = log.lastElementChild ? log.lastElementChild.getBoundingClientRect() : null;
+  const bottom = (tail && tail.height > 0 ? Math.min(box.bottom, tail.bottom) : box.bottom) - shift;
   if (bottom > 0 && top < window.innerHeight) return;
   const margin = parseFloat(getComputedStyle(log).scrollMarginTop) || 0;
   window.scrollTo({ left: window.scrollX, top: Math.max(0, window.scrollY + top - margin), behavior: 'instant' });
