@@ -61,6 +61,18 @@ test('quest log: select a skill, open its page, record evidence, mark as learnin
   await expect(log.getByText('What this unlocks')).toBeVisible();
   await expect(log.getByRole('button', { name: 'How Many in Total?' })).toBeVisible();
   await expect(log.getByRole('button', { name: 'Open full lesson' })).toBeVisible();
+  const heights = await page.evaluate(() => {
+    const scroller = document.querySelector('.skill-tree-scroller');
+    const panel = document.querySelector('.quest-log');
+    return {
+      mapH: scroller.getBoundingClientRect().height,
+      logH: panel.getBoundingClientRect().height,
+      logScrollH: panel.scrollHeight,
+      logClientH: panel.clientHeight,
+    };
+  });
+  expect(heights.logH).toBeGreaterThanOrEqual(heights.mapH - 1);
+  expect(heights.logScrollH).toBeLessThanOrEqual(heights.logClientH + 1);
   await shot('quest-log-ready');
 
   // Record evidence opens the record form linked to this topic.
