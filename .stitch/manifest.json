@@ -3,11 +3,11 @@
   "stitch": {
     "projectId": "16580032727805820358",
     "referenceScreen": {
-      "id": "14806237470462641578",
-      "route": "/dashboard/mobile",
-      "title": "Today — Parent Mobile 390px (Live HAR-71)",
+      "id": "10277631955221479151",
+      "route": "/posters",
+      "title": "Field-Guide Poster & Hunt Studio (Live HAR-37)",
       "deviceType": "DESKTOP",
-      "extractedAt": "2026-12-04T08:52:14.143Z"
+      "extractedAt": "2026-12-04T09:51:41.405Z"
     },
     "referenceScreens": [
       {
@@ -198,6 +198,13 @@
         "title": "Today — Parent Mobile 390px (Live HAR-71)",
         "deviceType": "DESKTOP",
         "extractedAt": "2026-12-04T08:52:14.143Z"
+      },
+      {
+        "id": "10277631955221479151",
+        "route": "/posters",
+        "title": "Field-Guide Poster & Hunt Studio (Live HAR-37)",
+        "deviceType": "DESKTOP",
+        "extractedAt": "2026-12-04T09:51:41.405Z"
       }
     ]
   }
