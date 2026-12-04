@@ -172,6 +172,9 @@ const ESCAPED_MARKUP = {
   'src/js/views/projects.js': {
     allowed: ['fieldCls'],
   },
+  'src/js/views/posters.js': {
+    helpers: ['renderSpecimenSvg'],
+  },
   'src/js/views/topic.js': {
     helpers: MEADOW,
     allowed: ['extra'], // section()'s header buttons, constant markup from the records section
