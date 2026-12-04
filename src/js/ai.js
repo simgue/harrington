@@ -515,3 +515,38 @@ Keep the whole thing under 220 words, encouraging and jargon-free.`;
 export function aiFeedback(opts) {
   return ask(buildFeedbackPrompt(opts), 'review', { includeNotes: !!opts.includeNotes });
 }
+
+// Optional AI decodable story drafter (HAR-45). Receives ONLY the known
+// phonics graphemes, tricky words, picture kinds, and an optional redacted
+// theme — never a learner's name or parent notes (HAR-19). Every returned
+// draft is verified word-by-word through acceptDraft() before being shown.
+export function buildDecodableDraftPrompt({ graphemes = [], tricky = [], focus = [], clusters = false, pages = 6, theme = '', pictureKinds = [] }) {
+  const safeTheme = redactLearnerNames(String(theme || '').trim()).slice(0, 120);
+  const gList = [...graphemes].join(', ');
+  const tList = [...tricky].join(', ') || '(none)';
+  const fList = [...focus].join(', ') || gList;
+  const pList = pictureKinds.slice(0, 40).join(', ');
+  return `Write a short, warm decodable picture book for an early reader (${pages} story pages, 1-2 short sentences per page).${AU_SPELLING}
+
+STRICT PHONICS RULES — EVERY SINGLE WORD IN THE TITLE AND EVERY PAGE MUST FOLLOW THESE:
+- Allowed letter-sound graphemes: ${gList}
+- Allowed tricky (heart) words: ${tList}
+- Focus sounds to use often: ${fList}
+- Adjacent consonant clusters allowed: ${clusters ? 'yes' : 'no (stick to simple CVC words)'}
+- Do NOT use any word containing an unlisted grapheme, silent letter, or unlearned vowel pattern.
+- Use simple made-up names that fit the allowed graphemes (never use real family names).
+${safeTheme ? `- Story theme requested: "${safeTheme}" (adapt gently while strictly obeying the phonics rules above).` : ''}
+- For each page, optionally pick one picture keyword from this list (or "" if none fits): ${pList}
+
+Return ONLY valid JSON:
+{
+  "title": "Short decodable title",
+  "pages": [
+    { "text": "Short decodable sentence.", "picture": "cat" }
+  ]
+}`;
+}
+
+export function aiDecodableDraft(opts) {
+  return askJson(buildDecodableDraftPrompt(opts), 'printables');
+}

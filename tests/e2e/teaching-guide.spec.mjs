@@ -54,7 +54,10 @@ test('@mobile a Mathematics topic has a collapsed teaching guide with activities
   // With the guide open, a closed activity's chevron still points right: each
   // details element drives its own chevron (named Tailwind groups).
   const chevronTurned = (details) => details.locator('summary svg, summary i').first()
-    .evaluate((icon) => getComputedStyle(icon).transform !== 'none');
+    .evaluate((icon) => {
+      const s = getComputedStyle(icon);
+      return s.transform !== 'none' || (!!s.rotate && s.rotate !== 'none');
+    });
   const activities = guide.locator('details.guide-activity');
   await expect(activities).toHaveCount(3);
   expect(await chevronTurned(activities.nth(1))).toBe(false);

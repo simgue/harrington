@@ -4,7 +4,6 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
-COPY tailwind.config.cjs ./
 COPY scripts ./scripts
 COPY src ./src
 RUN npm run build

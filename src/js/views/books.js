@@ -8,11 +8,13 @@
 import * as store from '../store.js';
 import { el, esc, fmtDate, keepFocus, toast } from '../ui.js';
 import { BANK } from '../phonics/bank.js';
-import { generateBook } from '../phonics/generator.js';
+import { NOUNS, draftBookFromAi, generateBook } from '../phonics/generator.js';
 import { renderScene } from '../phonics/pictures.js';
 import { bookFacts, booksFor, defaultFocus, describeMissing, inTeachingOrder, knownCode, readingSummary, stageOf } from '../phonics/reading.js';
 import { practiseSheetData, workbookPlan } from '../phonics/workbook.js';
 import { printBook, printPractiseSheet, printStorySheet, printWorkbook } from './bookprint.js';
+import { aiDecodableDraft } from '../ai.js';
+import { aiErrorBlock, gateAi } from '../ai-status.js';
 
 const CARD = 'bg-paper-card border border-paper-line rounded-2xl p-4';
 const BTN = 'inline-flex items-center justify-center gap-1.5 h-11 px-3.5 rounded-full text-sm font-medium';
@@ -187,7 +189,7 @@ const redraw = () => { const restore = keepFocus(); store.redraw(); restore(); }
 
 function makeSection(student, reading, code, opts) {
   const fallback = defaultFocus(reading);
-  const draft = drafts.get(student.id) || { focus: fallback.graphemes, clusters: fallback.clusters, pages: 6, seed: 1, made: false };
+  const draft = drafts.get(student.id) || { focus: fallback.graphemes, clusters: fallback.clusters, pages: 6, seed: 1, made: false, theme: '', aiBook: null, aiError: null, aiBusy: false };
   // Until the parent picks sounds the focus follows the ticks (the newest
   // set); after that, keep their choice of sounds that are still known.
   if (!draft.chosen) Object.assign(draft, { focus: fallback.graphemes, clusters: fallback.clusters });
@@ -196,16 +198,21 @@ function makeSection(student, reading, code, opts) {
   const known = inTeachingOrder([...code.graphemes]);
   const section = el(`<section aria-labelledby="make-h" class="mb-8">
     <h2 id="make-h" class="font-display text-xl font-600 mb-1">Make a new book</h2>
-    <p class="text-sm text-ink-soft mb-3 [overflow-wrap:anywhere]">A new story from the sounds ${esc(student.name)} knows. Pick the sounds to practise; Shuffle writes another one. No AI: every word is checked before you see it.</p>
+    <p class="text-sm text-ink-soft mb-3 [overflow-wrap:anywhere]">A new story from the sounds ${esc(student.name)} knows. Pick the sounds to practise; Shuffle writes another one offline, or optionally draft a themed story with AI—every single word is checked against ${esc(student.name)}’s sounds before you see it.</p>
     <div class="${CARD} space-y-3">
       <fieldset><legend class="text-xs text-ink-faint mb-1.5">Sounds to practise</legend><div id="focus" class="flex flex-wrap gap-2"></div></fieldset>
       <fieldset><legend class="text-xs text-ink-faint mb-1.5">Length</legend><div class="flex gap-4">
         <label class="inline-flex items-center gap-2 h-11 cursor-pointer"><input type="radio" name="len" id="len-8" value="6" class="accent-[#3f6b3b]" ${draft.pages === 6 ? 'checked' : ''}>8 pages</label>
         <label class="inline-flex items-center gap-2 h-11 cursor-pointer"><input type="radio" name="len" id="len-12" value="10" class="accent-[#3f6b3b]" ${draft.pages === 10 ? 'checked' : ''}>12 pages</label>
       </div></fieldset>
-      <div class="flex flex-wrap gap-2">
+      <div>
+        <label for="ai-theme" class="block text-xs text-ink-faint mb-1">Optional theme for AI draft (no learner name is sent)</label>
+        <input id="ai-theme" type="text" maxlength="120" value="${esc(draft.theme || '')}" placeholder="e.g. a pet dog on a bus, a red ship in the rain" class="w-full h-11 px-3.5 rounded-xl border border-paper-line bg-paper text-sm text-ink" />
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
         <button id="make" class="${BTN} bg-brand text-white"><i data-lucide="sparkle" class="w-4 h-4"></i>Make a book</button>
         <button id="shuffle" class="${BTN_SOFT}" ${draft.made ? '' : 'disabled'}><i data-lucide="shuffle" class="w-4 h-4"></i>Shuffle</button>
+        <button id="draft-ai" class="${BTN_TINT}" ${draft.aiBusy ? 'disabled' : ''}><i data-lucide="sparkles" class="w-4 h-4"></i>${draft.aiBusy ? 'Drafting & checking…' : 'Draft themed story with AI'}</button>
       </div>
       <div id="made"></div>
     </div>
@@ -223,15 +230,59 @@ function makeSection(student, reading, code, opts) {
     focusBox.appendChild(b);
   }
   section.querySelectorAll('input[name=len]').forEach(r => { r.onchange = () => { draft.pages = Number(r.value); if (draft.made) redraw(); }; });
-  section.querySelector('#make').onclick = () => { draft.made = true; redraw(); };
-  section.querySelector('#shuffle').onclick = () => { draft.seed += 1; redraw(); };
+  section.querySelector('#ai-theme').oninput = (e) => { draft.theme = e.target.value; };
+  section.querySelector('#make').onclick = () => { draft.made = true; draft.aiBook = null; draft.aiError = null; redraw(); };
+  section.querySelector('#shuffle').onclick = () => { draft.seed += 1; draft.aiBook = null; draft.aiError = null; redraw(); };
 
-  if (draft.made) {
+  const aiBtn = section.querySelector('#draft-ai');
+  aiBtn.onclick = async () => {
+    if (!known.length) { toast('Tick some sounds on the reading setup first', 'error'); return; }
+    draft.aiBusy = true;
+    draft.aiError = null;
+    draft.aiBook = null;
+    redraw();
+    try {
+      const pictureKinds = [...new Set(NOUNS.map(n => n.pic))];
+      const raw = await aiDecodableDraft({
+        graphemes: known,
+        tricky: [...code.tricky],
+        focus: draft.focus,
+        clusters: code.clusters,
+        pages: draft.pages,
+        theme: draft.theme,
+        pictureKinds,
+      });
+      const checked = draftBookFromAi(raw, code, { focus: draft.focus });
+      if (checked.ok) {
+        draft.aiBook = checked.book;
+        draft.made = false;
+      } else {
+        const list = checked.failedWords.length ? ` (${checked.failedWords.slice(0, 6).join(', ')})` : '';
+        draft.aiError = { rejected: `The AI draft used words outside ${student.name}’s known sounds${list}, so it was rejected by the decodability checker. Try again or use Make a book offline.` };
+      }
+    } catch (err) {
+      draft.aiError = { err };
+    } finally {
+      draft.aiBusy = false;
+      redraw();
+    }
+  };
+  aiBtn.replaceWith(gateAi(aiBtn, { capability: 'printables' }));
+
+  const out = section.querySelector('#made');
+  if (draft.aiError?.err) {
+    out.appendChild(aiErrorBlock(draft.aiError.err, { retry: () => { draft.aiError = null; redraw(); } }));
+  } else if (draft.aiError?.rejected) {
+    out.appendChild(el(`<p class="text-sm text-[#8e3a2f] bg-[#fbe5de] border border-[#f3b7a8] rounded-xl p-3">${esc(draft.aiError.rejected)}</p>`));
+  } else if (draft.aiBook) {
+    const card = bookCard(draft.aiBook, { student, reading, opts, actions: ['story-sheet', 'booklet', 'flat', 'save'] });
+    card.querySelector('.actions').before(el(`<ol class="made-pages text-sm text-ink mt-2 space-y-0.5 list-decimal pl-5">${draft.aiBook.pages.map(p => `<li>${esc(p.text)}</li>`).join('')}</ol>`));
+    out.appendChild(card);
+  } else if (draft.made) {
     // The story leaves out any name a learner here has (read on this
     // computer, never sent).
     const avoidNames = store.get().students.map(s => s.name);
     const book = generateBook(code, { focus: draft.focus, focusClusters: draft.clusters && !draft.focus.length, pages: draft.pages, seed: draft.seed, avoidNames });
-    const out = section.querySelector('#made');
     if (!book) {
       const msg = stageOf(reading) >= 1
         ? 'Every story name these sounds can spell matches a learner here. Tick another set of sounds on the reading setup so the story can use a different name.'

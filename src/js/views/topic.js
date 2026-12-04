@@ -14,6 +14,8 @@ import { openRecorder, audioPlayer } from '../recorder.js';
 import { aiExplain, aiQuiz } from '../ai.js';
 import { openLesson, openActivityDetail, activityCacheKey } from './lesson.js';
 import { openPrintables } from './printables.js';
+import { openPosterStudio } from './posters.js';
+import { matchPackForTopic } from '../posters/packs.js';
 import { recallSectionCard } from './recall.js';
 import { aiErrorBlock, aiUnavailableChip, gateAi } from '../ai-status.js';
 import { howItWorksFrame } from './howitworks.js';
@@ -167,6 +169,9 @@ export function renderTopic(params, { navigate }) {
 
   // --- Activities & Games (offline-first, cleanly upfront in Teach & Do) ---
   mainCol.appendChild(tagPillar(activitiesSection(t), 'teach'));
+
+  // --- Printable A3 Field-Guide Posters & Hunt Sheets (HAR-37, offline) ---
+  mainCol.appendChild(tagPillar(postersSection(t), 'teach'));
 
   // --- AI tools ---
   mainCol.appendChild(tagPillar(aiSection(t), 'teach'));
@@ -483,6 +488,24 @@ function linkRow(l) {
     <span class="text-sm flex-1 min-w-0 break-words">${esc(l.label)}</span>
     <i data-lucide="external-link" class="w-3.5 h-3.5 shrink-0 text-ink-faint"></i>
   </a>`);
+}
+
+function postersSection(t) {
+  const matched = matchPackForTopic(t);
+  const body = el(`<div>
+    <p class="text-sm text-ink-soft leading-relaxed mb-3">${matched
+      ? `Includes the curated <strong>${esc(matched.title)}</strong> plate pack (12 hand-inked specimens), or edit your own local specimens and search steps.`
+      : 'Compose an A3 field-guide poster, a 2×2 A4-tiled home poster, or a hands-on hunt &amp; observation sheet for this topic. Works offline with no AI needed.'}</p>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" id="print-poster" class="inline-flex items-center gap-2 h-11 px-4 rounded-xl bg-brand hover:bg-brand-dark text-white text-sm font-medium transition-colors"><i data-lucide="map" class="w-4 h-4"></i>Print a poster</button>
+      <button type="button" id="print-hunt" class="inline-flex items-center gap-2 h-11 px-4 rounded-xl bg-paper border border-paper-line hover:border-brand/40 text-ink text-sm font-medium transition-colors"><i data-lucide="clipboard-list" class="w-4 h-4 text-brand"></i>Print a hunt sheet</button>
+      <button type="button" id="print-obs" class="inline-flex items-center gap-2 h-11 px-4 rounded-xl bg-paper border border-paper-line hover:border-brand/40 text-ink text-sm font-medium transition-colors"><i data-lucide="eye" class="w-4 h-4 text-brand"></i>Observation sheet</button>
+    </div>
+  </div>`);
+  body.querySelector('#print-poster').onclick = () => openPosterStudio(t, { initialKind: 'plate' });
+  body.querySelector('#print-hunt').onclick = () => openPosterStudio(t, { initialKind: 'hunt' });
+  body.querySelector('#print-obs').onclick = () => openPosterStudio(t, { initialKind: 'observation' });
+  return section('file-image', 'Field-guide posters & hunt sheets', body);
 }
 
 function activitiesSection(t) {
