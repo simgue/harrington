@@ -1,6 +1,6 @@
 # Design System: Harrington — Storybook Meadow
 
-Design system specification extracted directly from Harrington's frontend source (`tailwind.config.cjs`, `src/css/styles.css`, and `src/js/views/*`). All user-facing copy uses Australian English (`colour`, `practise`/`practice`, `organise`, `maths`).
+Design system specification extracted directly from Harrington's frontend source (`src/css/tailwind-input.css`, `src/css/styles.css`, and `src/js/views/*`). All user-facing copy uses Australian English (`colour`, `practise`/`practice`, `organise`, `maths`).
 
 ## 1. Visual Theme & Atmosphere
 

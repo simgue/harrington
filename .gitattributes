@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Generated CSS: avoid merge conflicts on PRs; npm test rebuilds and verifies it
+src/css/tailwind.css merge=ours

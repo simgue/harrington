@@ -1,3 +1,69 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@source "../**/*.{html,js}";
+@source not "../figures";
+@source not "../js/figures/engine.js";
+
+/* Storybook Meadow theme. Pastel tones are fills; text on them uses the
+   matching *-deep partner so it stays readable (all pairs >= 4.5:1). */
+@theme {
+  --font-sans: "Lexend Variable", Lexend, ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces Variable", Fraunces, Georgia, ui-serif, serif;
+
+  --font-weight-500: 500;
+  --font-weight-600: 600;
+  --font-weight-700: 700;
+
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 1.75rem;
+
+  --shadow-soft: 0 1px 0 rgba(46, 42, 36, 0.04), 0 14px 30px -20px rgba(94, 78, 48, 0.38);
+
+  --color-ink: #2e2a24;
+  --color-ink-soft: #5f574c;
+  --color-ink-faint: #6f665a;
+
+  --color-paper: #fbf6ec;
+  --color-paper-card: #fffdf8;
+  --color-paper-line: #ede3cf;
+  --color-paper-deep: #f4ecda;
+
+  --color-brand: #3f6b3b;
+  --color-brand-dark: #2e4f2b;
+  --color-brand-light: #e4eedf;
+
+  --color-sage: #a9c9a0;
+  --color-sage-light: #cfe0c6;
+  --color-sage-deep: #3f6b3b;
+
+  --color-butter: #f2c14e;
+  --color-butter-light: #fbecc4;
+  --color-butter-deep: #8a6412;
+
+  --color-rose: #f3b7a8;
+  --color-rose-light: #fbe5de;
+  --color-rose-deep: #a4473a;
+
+  --color-sky: #bfdcec;
+  --color-sky-light: #e3eff6;
+  --color-sky-deep: #2f6285;
+
+  --color-lavender: #d6caea;
+  --color-lavender-light: #eee8f6;
+  --color-lavender-deep: #5b4a86;
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-paper-line);
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
