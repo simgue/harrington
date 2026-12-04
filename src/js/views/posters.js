@@ -72,8 +72,8 @@ export function openPosterStudio(topic, { initialKind = 'plate' } = {}) {
     if (!paperChoices.some(p => p.id === state.paper)) state.paper = paperChoices[0].id;
 
     wrap.innerHTML = '';
-    const header = el(`<div class="flex flex-wrap items-start justify-between gap-3 mb-4">
-      <div>
+    const header = el(`<div class="flex items-start justify-between gap-3 mb-4">
+      <div class="flex-1 min-w-0">
         <p class="text-[11px] font-700 uppercase tracking-[0.14em] text-brand">Offline print studio · No AI needed</p>
         <h2 class="font-display text-2xl font-600 leading-tight mt-0.5">Field-guide posters &amp; hunt sheets</h2>
         <p class="text-sm text-ink-soft mt-1">Print A3 plates, home-printer 2×2 A4 tiles, hunt sheets, or observation pages for <strong>${esc(topic?.name || 'this topic')}</strong>.</p>

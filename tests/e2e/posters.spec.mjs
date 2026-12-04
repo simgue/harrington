@@ -20,7 +20,7 @@ test('topic page offers Print a poster & Print a hunt sheet (A3, A4 tiled) and l
   // Switch to the curated Australian Rocks & Minerals pack (12 hand-inked specimens).
   await studio.getByRole('button', { name: /Australian Rocks & Minerals/ }).click();
   await expect(studio.getByText('Preview · 12 specimens')).toBeVisible();
-  await expect(studio.getByText('Granite')).toBeVisible();
+  await expect(studio.getByText('Granite', { exact: true })).toBeVisible();
   await shot('poster-studio-rocks', { full: false });
 
   // Switch to A4 tiled (2x2 with crop marks) and verify the popup prints 4 tiles cleanly.
