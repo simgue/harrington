@@ -148,6 +148,7 @@ const { openMasteryTest } = await import('../src/js/views/masterytest.js');
 const { renderDashboard } = await import('../src/js/views/dashboard.js');
 const { openKidMode } = await import('../src/js/views/kidmode.js');
 const { renderSettings } = await import('../src/js/views/settings.js');
+const { renderBooks } = await import('../src/js/views/books.js');
 
 await store.connect();
 await store.loadAll();
@@ -294,6 +295,7 @@ const VIEWS = {
   'topic (section ready)': { file: 'topic', ...routeView(renderTopic, { id: 't_sounds' }) },
   insights: { file: 'insights', ...routeView(renderInsights), reset: resetBy(renderInsights, (node) => node.localName === 'button' && node.textContent.trim() === 'Mathematics') },
   records: { file: 'records', ...routeView(renderRecords), reset: resetBy(renderRecords, (node) => /^All \(/.test(node.textContent.trim())) },
+  books: { file: 'books', scope: 'app', render: () => renderBooks(STUDENT, { navigate }) },
   'recall section card': { file: 'recall', scope: 'app', render: () => recallSectionCard(LEARNING, STUDENT) },
   'recordings library': { file: 'recordings', ...modalView(() => openRecordingsLibrary()) },
   'lesson (cached)': { file: 'lesson', ...modalView(() => openLesson(MASTERED)) },

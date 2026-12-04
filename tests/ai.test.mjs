@@ -98,6 +98,8 @@ const PROMPT_CALLS = {
     await ai.aiFeedback({ studentName: LEARNER, age: 6, subject: 'Mathematics', stats, recentTopics: [], records });
     await ai.aiFeedback({ studentName: LEARNER, age: 6, subject: 'Mathematics', stats, recentTopics: [], records, includeNotes: true });
   },
+  buildDecodableDraftPrompt: () => ai.buildDecodableDraftPrompt({ graphemes: ['s', 'a', 't', 'p'], tricky: ['the'], focus: ['s'], pages: 6, theme: `${LEARNER}'s pet cat`, pictureKinds: ['cat'] }),
+  aiDecodableDraft: () => ai.aiDecodableDraft({ graphemes: ['s', 'a', 't', 'p'], tricky: ['the'], focus: ['s'], pages: 6, theme: `${LEARNER}'s pet cat`, pictureKinds: ['cat'] }),
 };
 // Exports that neither build nor send a prompt.
 const NOT_PROMPTS = new Set(['promptAge', 'redactNames', 'redactLearnerNames', 'summarizeRecords']);
@@ -141,6 +143,7 @@ const CAPABILITY_OF = {
   verifyTest: ['test'],
   aiDiscussionAnalysis: ['analysis'],
   aiFeedback: ['review'],
+  aiDecodableDraft: ['printables'],
 };
 
 test('every prompt function declares its capability on every request', async () => {

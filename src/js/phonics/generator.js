@@ -425,6 +425,40 @@ export function acceptDraft(draft, code) {
 }
 
 /**
+ * Normalise an AI-proposed decodable book ({ title, pages: [{ text, picture }] })
+ * and pass it through acceptDraft(candidate, code). Never returns an un-decodable
+ * book; on rejection, reports the specific words that failed so the parent knows why.
+ */
+export function draftBookFromAi(rawDraft, code, { focus = [] } = {}) {
+  if (!rawDraft || typeof rawDraft.title !== 'string' || !Array.isArray(rawDraft.pages) || !rawDraft.pages.length) {
+    return { ok: false, failedWords: [] };
+  }
+  const title = rawDraft.title.trim();
+  const pages = rawDraft.pages
+    .filter((p) => p && typeof p.text === 'string' && p.text.trim())
+    .slice(0, 12)
+    .map((p) => {
+      const pic = typeof p.picture === 'string' ? p.picture.trim().toLowerCase() : '';
+      const scene = isPictureKind(pic) ? [{ kind: pic, x: 200, y: GROUND_Y, scale: 1 }] : [];
+      return { text: p.text.trim(), scene };
+    });
+  if (!title || !pages.length) return { ok: false, failedWords: [] };
+  const firstScene = pages.find((p) => p.scene.length)?.scene || [];
+  const candidate = {
+    id: `ai-${Date.now().toString(36)}`,
+    title,
+    focus: [...focus],
+    cover: firstScene,
+    pages,
+  };
+  const accepted = acceptDraft(candidate, code);
+  if (accepted) return { ok: true, book: accepted };
+  const check = checkBook(candidate, code);
+  const failedWords = [...new Set(check.failing || [])];
+  return { ok: false, failedWords };
+}
+
+/**
  * A new book for `code` ({ graphemes, tricky, clusters } as sequence.js
  * makeCode gives). `focus`: graphemes to favour; `focusClusters`: favour
  * adjacent consonants; `pages`: 6 or 10 story pages; `seed`: any integer;

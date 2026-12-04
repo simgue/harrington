@@ -7,7 +7,7 @@ import { allGraphemes, allTrickyWords, defaultTricky, deriveStage, DOUBLES, make
 import { checkBook, checkText, checkWord, hasCluster, parse, soundOf, wordsOf } from '../src/js/phonics/decodability.js';
 import { BANK } from '../src/js/phonics/bank.js';
 import { isPictureKind, PICTURE_KINDS, PICTURES, renderItem, renderScene, STROKE, VIEW_H, VIEW_W } from '../src/js/phonics/pictures.js';
-import { acceptDraft, generateBook, NAMES, NOUNS, rng } from '../src/js/phonics/generator.js';
+import { acceptDraft, draftBookFromAi, generateBook, NAMES, NOUNS, rng } from '../src/js/phonics/generator.js';
 import { bookletSheets, padToFour } from '../src/js/phonics/imposition.js';
 import { bookFacts, bookStage, booksFor, defaultFocus, describeMissing, knownCode, LAYOUTS, missingFor, normalizeReading, readingSummary, stageOf, trickyOf } from '../src/js/phonics/reading.js';
 
@@ -401,6 +401,28 @@ test('acceptDraft: the gate a drafted book must pass', () => {
   assert.equal(acceptDraft({ ...draft, pages: [{ text: 'Pat sits.', scene: [] }] }, code), null, 'an unreadable word');
   assert.equal(acceptDraft({ ...draft, cover: [{ kind: 'dragon' }] }, code), null, 'an unknown picture');
   assert.equal(acceptDraft({ title: 'Tap', pages: [] }, code), null);
+});
+
+test('draftBookFromAi normalises valid AI drafts through acceptDraft and rejects untaught sounds with word list', () => {
+  const code = makeCode({ graphemes: SET1 });
+  const ok = draftBookFromAi({
+    title: 'Pat taps',
+    pages: [
+      { text: 'Pat sat.', picture: 'tap' },
+      { text: 'Pat taps a tap.', picture: 'unknown-picture' },
+    ],
+  }, code, { focus: ['t'] });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.book.pages.length, 2);
+  assert.equal(ok.book.pages[0].scene[0].kind, 'tap');
+  assert.deepEqual(ok.book.pages[1].scene, []);
+
+  const rejected = draftBookFromAi({
+    title: 'Pat sits',
+    pages: [{ text: 'Pat jumps on the elephant.', picture: 'cat' }],
+  }, code);
+  assert.equal(rejected.ok, false);
+  assert.ok(rejected.failedWords.includes('elephant'));
 });
 
 test('the default focus is the newest set known', () => {
