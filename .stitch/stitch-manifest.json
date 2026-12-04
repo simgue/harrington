@@ -3,41 +3,13 @@
   "stitch": {
     "projectId": "16580032727805820358",
     "referenceScreen": {
-      "id": "8665685105985574847",
-      "route": "/child-view/topic",
-      "title": "Child View — Topic Activity",
+      "id": "14806237470462641578",
+      "route": "/dashboard/mobile",
+      "title": "Today — Parent Mobile 390px (Live HAR-71)",
       "deviceType": "DESKTOP",
-      "extractedAt": "2026-11-28T07:19:27.490Z"
+      "extractedAt": "2026-12-04T08:52:14.143Z"
     },
     "referenceScreens": [
-      {
-        "id": "10882484671001127508",
-        "route": "/dashboard",
-        "title": "Dashboard",
-        "deviceType": "DESKTOP",
-        "extractedAt": "2026-11-28T06:23:45.899Z"
-      },
-      {
-        "id": "17311235421179860842",
-        "route": "/child-view",
-        "title": "Child View",
-        "deviceType": "DESKTOP",
-        "extractedAt": "2026-11-28T06:24:00.303Z"
-      },
-      {
-        "id": "10490654386106596702",
-        "route": "/map",
-        "title": "Curriculum Map",
-        "deviceType": "DESKTOP",
-        "extractedAt": "2026-11-28T06:24:09.869Z"
-      },
-      {
-        "id": "15542670620560556167",
-        "route": "/topic",
-        "title": "Topic & Teaching Guide",
-        "deviceType": "DESKTOP",
-        "extractedAt": "2026-11-28T06:24:23.803Z"
-      },
       {
         "id": "11429314575566189998",
         "route": "/records",
@@ -177,6 +149,55 @@
         "title": "Child View — Topic Activity",
         "deviceType": "DESKTOP",
         "extractedAt": "2026-11-28T07:19:27.490Z"
+      },
+      {
+        "id": "7958013777881994730",
+        "route": "/dashboard",
+        "title": "Today — Parent Dashboard (Live HAR-71)",
+        "deviceType": "DESKTOP",
+        "extractedAt": "2026-12-04T08:51:27.419Z"
+      },
+      {
+        "id": "3189632291886438189",
+        "route": "/child-view",
+        "title": "Child View — Trail Today & My Project (Live HAR-73)",
+        "deviceType": "DESKTOP",
+        "extractedAt": "2026-12-04T08:51:31.923Z"
+      },
+      {
+        "id": "12295175348296806711",
+        "route": "/projects",
+        "title": "Projects & Journal Studio (Live HAR-72)",
+        "deviceType": "DESKTOP",
+        "extractedAt": "2026-12-04T08:51:34.963Z"
+      },
+      {
+        "id": "10515849994398000097",
+        "route": "/map",
+        "title": "Learning Path — Subject Pills & Unit List (Live HAR-73)",
+        "deviceType": "DESKTOP",
+        "extractedAt": "2026-12-04T08:51:38.299Z"
+      },
+      {
+        "id": "13146373716444677243",
+        "route": "/topic",
+        "title": "Topic Workspace — 3-Pillar Focus (Live HAR-73)",
+        "deviceType": "DESKTOP",
+        "extractedAt": "2026-12-04T08:51:42.367Z"
+      },
+      {
+        "id": "7452335215688266196",
+        "route": "/completion",
+        "title": "Post-Activity Completion Loop (Live HAR-71)",
+        "deviceType": "DESKTOP",
+        "extractedAt": "2026-12-04T08:51:45.393Z"
+      },
+      {
+        "id": "14806237470462641578",
+        "route": "/dashboard/mobile",
+        "title": "Today — Parent Mobile 390px (Live HAR-71)",
+        "deviceType": "DESKTOP",
+        "extractedAt": "2026-12-04T08:52:14.143Z"
       }
     ]
   }

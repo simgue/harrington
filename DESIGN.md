@@ -60,21 +60,24 @@ All fonts are locally self-hosted variable/static WOFF2 files (SIL OFL 1.1, zero
   - Secondary: Warm Card (`#fffdf8`) or Cream Paper (`#fbf6ec`) fill with `1px` Parchment (`#ede3cf`) border, Espresso Ink (`#2e2a24`) text.
   - Child View CTA: Buttercup Yellow (`#f2c14e`) pill with Espresso Ink (`#2e2a24`) bold text and seedling icon.
 - **Navigation Shell**:
-  - Desktop (`>= 1024px`): Fixed left sidebar (`240px`–`260px`) on Cream Paper with learner selector pill at top, vertical route list with Active Sage (`#a9c9a0`) pill highlight, and "Private family space" action card (Export, Import, Child-view PIN, AI provider) anchored at the bottom.
-  - Mobile (`< 1024px`): Sticky top header (`Harrington` emblem, Guide, Notification bell, Learner avatar pill) + fixed bottom 5-tab navigation bar (Dashboard, Calendar, Map, Records, Insights) with `pb-24` scroll clearance.
+  - Desktop (`>= 1024px`): Fixed left sidebar (`256px` / `w-64`) on Pressed Parchment (`#f4ecda`) with the untruncated `Harrington` wordmark, Guide icon, and Notification bell at top; learner selector pill; 4-tab route list (`Today`, `Path`, `Projects`, `<Learner>`) with Active Sage (`#a9c9a0`) pill highlight; and "Private family space" action card (Export, Import, Child-view PIN, AI provider) anchored at the bottom.
+  - Mobile (`< 1024px`): Sticky top header (`Harrington` emblem, Guide, Notification bell, Learner avatar pill with AI provider + family tools inside the learner sheet) + fixed bottom **4-tab** navigation bar (`Today`, `Path`, `Projects`, `<Learner>`, identical to desktop) with `pb-24` scroll clearance.
 - **Inputs & Modals**: Rounded `0.875rem`–`1rem` (`rounded-lg`/`rounded-2xl`) fields on `#fbf6ec` with `1px` `#ede3cf` border and Buttercup (`#f2c14e`) focus ring. Modals sit inside a centred Warm Card sheet (`rounded-3xl`) over a soft dark scrim (`bg-ink/40 backdrop-blur-sm`).
 - **Domain Components**:
-  - **Meadow Hero (`.meadow-hero`)**: Morning Sky (`#e3eff6`) rounded banner (`1.75rem`) layered over an inline rolling-hills-and-clouds SVG scene, greeting the active learner with quick actions (`Record what happened`, `Note`, `Open map`, `<Learner>'s view`).
-  - **World Map & Skill Tree (`.world-map`, `.skill-tree-scroller`)**: Illustrated curriculum realms on `#e3eff6` transitioning into circular `52px` `.skill-orb` nodes on `#e4eedf` with a side `.quest-log` detail drawer (`22rem` desktop, stacked below `800px`).
+  - **Meadow Hero (`.meadow-hero`)**: Morning Sky (`#e3eff6`) rounded banner (`1.75rem`) layered over an inline rolling-hills-and-clouds SVG scene, greeting the active learner with compact progress chips and two primary actions (`Hand to <Name> (Child View)` in Buttercup Yellow and `+ Quick log`).
+  - **Today's 3 Stops & Completion Loop (`today.js`, `completion.js`)**: Unified vertical daily trail blending active curriculum topics, Phonics Reading (`Set 1–11`), and active multi-day Projects with 1-click `Start Lesson`, `Mark done`, and `Swap` actions. Finishing any lesson, teaching guide, or stop opens the Post-Activity Completion Loop (`Still learning` / `Practising` / `Mastered!` + quick note/voice log + next stop).
+  - **Projects & Journal Studio (`projects.js`)**: Segmented 3-tab workspace (`Active Projects`, `Journal & Voice`, `ACARA Coverage`) displaying multi-day project cards with step roadmaps, Buttercup `NEXT UP` highlight, linked curriculum outcomes, `+ Log Note or Voice`, and `Turn a curiosity into a project` sparks.
+  - **Child View — Trail Today (`kidmode.js`, `childtopic.js`)**: Score-free Storybook Meadow stepping-stone path driven by `todayPlan()`, featuring a glowing Meadow Green + Buttercup `START!` active node, built-in `en-AU` Web Speech API read-aloud speaker buttons, `My Project` step completion, `My Books & Story Time` decodable reader, `I did it!` celebration loop, and a single discreet PIN-gated `Grown-ups` lock.
+  - **Learning Path & 3-Pillar Topic (`graph.js`, `topic.js`)**: Inline search bar (`Find any topic or start a project…`), `Visual | List` toggle, `Reading Track` shortcut, unclipped Subject Pills bar, Duolingo Meadow Green Unit Header banners with numbered stepping-stone topic rows (`List` mode), interactive World Map & Skill Tree (`Visual` mode, `52px` `.skill-orb` nodes + `.quest-log` drawer), and a 3-pillar Topic focus bar (`All` · `Teach & Do` · `Check & Log` · `Connections`).
   - **Decodable Book Cards & Print Sheets**: High-contrast black-and-white outline line art on white cards with Andika text, stage badges, and A5/A4 booklet print controls.
 
 ## 5. Layout Principles
 
 - **Viewport & Grid**: `1280x800` desktop standard with a `max-w-5xl` (`1024px`) content column inside the main scroll area; `4px` / `8px` spacing grid; `16px`–`24px` card gutters; `min-w-0` enforced on every flex/grid item and `[overflow-wrap:anywhere]` on learner name slots so 360 px–412 px phones never scroll horizontally.
 - **Breakpoints**:
-  - Mobile phone: `360px`–`412px` single-column stack, wrapped header action rows, fixed bottom nav bar.
+  - Mobile phone: `360px`–`412px` single-column stack, wrapped header action rows, fixed 4-tab bottom nav bar.
   - Tablet (`768px`–`1023px`): Two-column summary cards, stacked quest log below `800px`, generous `44px+` touch targets for kids.
-  - Desktop (`>= 1024px`, `lg:`): Left sidebar + 2-column dashboard layout (`Today's path` / `Recent growth` alongside weekly progress, mastery ring, and learner interests).
+  - Desktop (`>= 1024px`, `lg:`): Left `w-64` sidebar + 2-column `Today` layout (`Today's 3 Stops` alongside `Where <Name> is at` year/age-scoped progress bars + `This week` daily rhythm & latest note).
 - **Tablet & E-Ink Readiness**: Warm light surfaces, clear borders, high-contrast ink pairs, and `prefers-reduced-motion: reduce` support keep screens calm and legible on matte/paper-like tablets (TCL NXTPAPER, BOOX).
 
 ## 6. Design System Notes for Stitch Generation
